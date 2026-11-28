@@ -32,3 +32,11 @@ test('tous les appels réseau passent en HTTPS', () => {
 test('aucun secret évident dans le code', () => {
   assert.doesNotMatch(html, /(api[_-]?key|secret|password|token)\s*[:=]\s*['"][A-Za-z0-9_\-]{16,}['"]/i);
 });
+
+test('les en-têtes de sécurité HTTP sont définis', async () => {
+  const { securityHeaders, CSP } = await import('../security-headers.js');
+  for (const h of ['Content-Security-Policy', 'X-Content-Type-Options', 'X-Frame-Options', 'Permissions-Policy']) {
+    assert.ok(securityHeaders[h], `en-tête ${h} manquant`);
+  }
+  assert.match(CSP, /frame-ancestors 'none'/);
+});
