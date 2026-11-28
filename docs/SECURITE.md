@@ -14,6 +14,21 @@ MaisonFit suit les recommandations de l'OWASP (Open Worldwide Application Securi
 | Test de l'appli lancée (en-têtes, failles visibles) | OWASP ZAP (baseline) | Toute alerte de niveau FAIL |
 | Politique de sécurité du contenu | Test `tests/securite.test.js` | CSP absente ou trop permissive |
 
+## Pipeline OWASP DevSecOps
+
+Le CI suit les étapes du [guide OWASP DevSecOps](https://owasp.org/projects/devsecops-guideline).
+
+| Étape du guide | Dans MaisonFit |
+| --- | --- |
+| Secrets dans le dépôt | Gitleaks sur tout l'historique |
+| SCA (bibliothèques) | npm audit, Dependabot chaque semaine |
+| SAST (code) | Semgrep, règles OWASP Top 10, JavaScript et secrets |
+| Chaîne d'approvisionnement | Actions GitHub épinglées par empreinte (SHA), SBOM CycloneDX, droits du CI en lecture seule |
+| DAST (appli lancée) | OWASP ZAP baseline, rapport téléchargeable |
+| IaC, conteneurs, cloud | Pas encore concerné (pas d'infrastructure) |
+| API | À ajouter avec le futur serveur |
+| IA / LLM | À ajouter si une fonction IA est intégrée à l'appli |
+
 ## Checklist OWASP Top 10
 
 | Risque OWASP | Où en est MaisonFit |
@@ -25,7 +40,7 @@ MaisonFit suit les recommandations de l'OWASP (Open Worldwide Application Securi
 | A05 Mauvaise configuration | CSP, `object-src 'none'`, `base-uri 'none'`, vérifiés par ZAP |
 | A06 Composants vulnérables | `npm audit` à chaque envoi |
 | A07 Authentification | À faire : connexion sécurisée (Apple, Google, mail avec lien magique) |
-| A08 Intégrité | Actions GitHub épinglées en versions majeures, build reproductible |
+| A08 Intégrité | Actions GitHub épinglées par empreinte SHA, SBOM, Dependabot |
 | A09 Journalisation | À faire : journaux côté serveur sans données personnelles |
 | A10 SSRF | Pas de serveur pour l'instant. À vérifier lors de l'ajout d'une API |
 

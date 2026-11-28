@@ -1,0 +1,11 @@
+# Met à jour automatiquement les bibliothèques et les actions GitHub (sécurité de la chaîne d'approvisionnement, OWASP DevSecOps).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
