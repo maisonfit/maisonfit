@@ -1,0 +1,207 @@
+# Contrôles automatiques de MaisonFit.
+# Ils tournent à chaque envoi sur GitHub (push) et à chaque demande de fusion (pull request).
+# Si un contrôle échoue, la croix rouge apparaît sur GitHub et le changement ne doit pas être fusionné.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  controles:
+    name: Contrôles (installation, lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Installer Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Installer les dépendances
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Vérifier le style du code (lint)
+        run: |
+          if npm run | grep -qE '^  lint$'; then
+            npm run lint
+          else
+            echo "Pas de script lint, étape ignorée."
+          fi
+
+      - name: Vérifier les types (TypeScript)
+        run: |
+          if [ -f tsconfig.app.json ]; then
+            npx tsc --noEmit -p tsconfig.app.json
+          elif [ -f tsconfig.json ]; then
+            npx tsc --noEmit -p tsconfig.json
+          else
+            echo "Pas de TypeScript, étape ignorée."
+          fi
+
+      - name: Lancer les tests
+        run: |
+          if npm run | grep -qE '^  test$'; then
+            npm test
+          else
+            echo "Pas encore de tests, étape ignorée."
+          fi
+
+      - name: Construire l'appli (build)
+        run: npm run build
+
+      - name: Vérifier que le build a produit des fichiers
+        run: |
+          test -d dist && test -f dist/index.html
+          echo "Build OK : $(du -sh dist | cut -f1)"
+
+  test-appli:
+    name: Test de l'appli en vrai (ouverture dans un navigateur)
+    needs: controles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Installer et construire
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          npm run build
+
+      - name: Installer un navigateur de test
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Lancer l'appli à côté
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173 >/dev/null && break; sleep 1; done
+          curl -sf http://localhost:4173 >/dev/null
+
+      - name: Ouvrir l'appli et vérifier qu'elle marche
+        run: |
+          cat > smoke.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          const erreurs = [];
+          const navigateur = await chromium.launch();
+          for (const [nom, taille] of [['telephone', { width: 390, height: 844 }], ['ordinateur', { width: 1280, height: 800 }]]) {
+            const page = await navigateur.newPage({ viewport: taille });
+            page.on('pageerror', e => erreurs.push(`[${nom}] ${e.message}`));
+            page.on('console', m => { if (m.type() === 'error') erreurs.push(`[${nom}] console : ${m.text()}`); });
+            const rep = await page.goto('http://localhost:4173', { waitUntil: 'networkidle' });
+            if (!rep || !rep.ok()) erreurs.push(`[${nom}] la page ne répond pas`);
+            await page.waitForTimeout(1500);
+            const texte = (await page.locator('body').innerText()).trim();
+            if (texte.length < 20) erreurs.push(`[${nom}] page blanche ou presque vide`);
+            await page.screenshot({ path: `capture-${nom}.png`, fullPage: true });
+            await page.close();
+          }
+          await navigateur.close();
+          if (erreurs.length) { console.error('Problèmes trouvés :\n' + erreurs.join('\n')); process.exit(1); }
+          console.log("L'appli s'ouvre sans erreur sur téléphone et ordinateur.");
+          EOF
+          node smoke.mjs
+
+      - name: Garder les captures d'écran
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: captures-appli
+          path: capture-*.png
+
+  securite-owasp:
+    name: Sécurité OWASP (secrets, code, appli lancée)
+    needs: controles
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer tout l'historique du code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Chercher les secrets oubliés (Gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            detect --source /repo --redact --verbose --exit-code 1
+
+      - name: Extraire le code de l'appli pour l'analyser
+        run: |
+          mkdir -p analyse
+          node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/);fs.writeFileSync('analyse/app.js',m?m[1]:'');"
+          wc -c analyse/app.js
+
+      - name: Analyser le code avec les règles OWASP Top 10 (Semgrep)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:latest \
+            semgrep scan --config p/owasp-top-ten --config p/javascript --config p/secrets \
+            --error --metrics=off --exclude node_modules --exclude dist analyse .github
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Lancer l'appli à côté
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          npm run build
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:4173 >/dev/null
+
+      - name: Scanner l'appli lancée (OWASP ZAP baseline)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:4173 -I -r rapport-zap.html -J rapport-zap.json
+
+      - name: Générer l'inventaire des composants (SBOM CycloneDX)
+        run: npx --yes @cyclonedx/cyclonedx-npm@4 --output-file zap/sbom.cdx.json
+
+      - name: Garder le rapport de sécurité
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapport-securite-owasp
+          path: zap/
+
+  securite:
+    name: Sécurité des dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Chercher les failles graves connues
+        run: |
+          if [ -f package-lock.json ]; then
+            npm audit --omit=dev --audit-level=critical
+          else
+            npm install --package-lock-only --no-audit --no-fund
+            npm audit --omit=dev --audit-level=critical
+          fi
