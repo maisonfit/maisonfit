@@ -5,7 +5,13 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Attendre 7 jours avant d'adopter une nouvelle version, au cas où elle serait piégée.
+    cooldown:
+      default-days: 7
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    # Attendre 7 jours avant d'adopter une nouvelle version, au cas où elle serait piégée.
+    cooldown:
+      default-days: 7

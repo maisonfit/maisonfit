@@ -71,7 +71,7 @@ jobs:
 
       - name: Vérifier que le build a produit des fichiers
         run: |
-          test -d dist && test -f dist/index.html
+          test -d dist && test -f dist/index.html && test -f dist/_headers
           echo "Build OK : $(du -sh dist | cut -f1)"
 
   test-appli:
