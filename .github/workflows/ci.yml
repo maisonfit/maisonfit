@@ -132,6 +132,59 @@ jobs:
           name: captures-appli
           path: capture-*.png
 
+  securite-owasp:
+    name: Sécurité OWASP (secrets, code, appli lancée)
+    needs: controles
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Récupérer tout l'historique du code
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Chercher les secrets oubliés (Gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            detect --source /repo --redact --verbose --exit-code 1
+
+      - name: Extraire le code de l'appli pour l'analyser
+        run: |
+          mkdir -p analyse
+          node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/);fs.writeFileSync('analyse/app.js',m?m[1]:'');"
+          wc -c analyse/app.js
+
+      - name: Analyser le code avec les règles OWASP Top 10 (Semgrep)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:latest \
+            semgrep scan --config p/owasp-top-ten --config p/javascript --config p/secrets \
+            --error --metrics=off --exclude node_modules --exclude dist analyse .github
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Lancer l'appli à côté
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          npm run build
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:4173 >/dev/null
+
+      - name: Scanner l'appli lancée (OWASP ZAP baseline)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:4173 -I -r rapport-zap.html -J rapport-zap.json
+
+      - name: Garder le rapport de sécurité
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rapport-securite-owasp
+          path: zap/
+
   securite:
     name: Sécurité des dépendances
     runs-on: ubuntu-latest
