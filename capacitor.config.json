@@ -1,0 +1,11 @@
+{
+  "appId": "app.maisonfit",
+  "appName": "MaisonFit",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

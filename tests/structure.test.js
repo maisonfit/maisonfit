@@ -25,3 +25,6 @@ test("la vraie météo est branchée et on peut supprimer ses données", () => {
   assert.ok(html.includes('https://api.open-meteo.com/v1/forecast?latitude='), 'météo absente');
   assert.ok(html.includes("case 'wipe'"), 'suppression des données absente');
 });
+test("la barre de démo est cachée dans l'appli mobile", () => {
+  assert.ok(html.includes("html.native .status,html.native .demo{display:none!important}"));
+});

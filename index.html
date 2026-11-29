@@ -114,6 +114,7 @@ h2{font:500 22px/1.15 'Bodoni Moda',serif;margin:0}
 .aprev{height:180px;margin:8px 0}
 .phin{display:flex;align-items:center;justify-content:center;min-height:56px;border:1.5px dashed var(--line);border-radius:14px;font-weight:700;cursor:pointer;margin-bottom:8px}
 .phin input{position:absolute;width:1px;height:1px;opacity:0}
+html.native .status,html.native .demo{display:none!important}
 .tuto{text-align:center;padding:6px 4px 2px}
 .tuto .ic{width:76px;height:76px;border-radius:50%;background:var(--acc,#d8c8b0);display:grid;place-items:center;margin:4px auto 14px;color:var(--ink)}
 .tuto .ic svg{width:34px;height:34px}
@@ -1114,6 +1115,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='profform'){e.preventDef
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){ov.innerHTML='';render();}});
 
 const LS_KEY='maisonfit:v1';
+try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('native');}catch(_){}
 const loadLocal=()=>{try{const t=localStorage.getItem(LS_KEY);if(!t)return {};const d=JSON.parse(t);if(d&&d.livew)setLive(d.livew);return d;}catch(_){return {};}};
 let saveT=null;const saveLocal=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(_){}},300);};
 const wipeLocal=()=>{try{localStorage.removeItem(LS_KEY);}catch(_){}};
