@@ -675,7 +675,7 @@ ${S.wsrc==='city'?`<form class="cityf" id="cityf"><input id="wcity" class="tin" 
 <button class="btn ghost" data-a="privacy">Confidentialité</button>
 <button class="btn ghost" data-a="backup">Sauvegarder mes données</button>
 <label class="btn ghost phbtn">Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-restore="1" hidden></label>
-<button class="btn ghost" data-a="wipe">Supprimer mes données</button>
+<button class="btn ghost" data-a="wipeask">Supprimer mes données</button>
 <p class="note">Tes vêtements et tes photos restent sur ton téléphone. La sauvegarde te permet de les garder si tu changes de téléphone.</p></section>`;}
 function eveHTML(){const P=S.plan||{when:'soir',occ:'soiree'};const W=WHEN[P.when];const its=S.eve.map(get);const day=(S.cur||[]).map(get);const kept=its.filter(i=>day.includes(i));const changed=its.filter(i=>!day.includes(i));const e=FC[S.wea][W.i];
   return `<section class="eve"><h1>Ton look <em>${W.l}</em></h1><p class="sub">${esc(OCCN[P.occ]||'')} · ${e[1]}°C${e[2]?' et pluie':''} à ${W.h}. ${kept.length?(changed.length?'On garde '+kept.map(i=>i.name.toLowerCase()).join(' et ')+', on change '+changed.map(i=>i.name.toLowerCase()).join(', ')+'.':'Ton look du jour marche aussi.'):'Un look complet pour ce moment.'}</p>
@@ -1050,7 +1050,7 @@ function itemSheet(id){
   const it=get(id);const others=S.items.filter(x=>x.cat!==it.cat&&ok2(x.col,it.col)&&x.st.some(s=>it.st.includes(s)));
   const outs=[];for(const o of Object.keys(OCC)){if(!fitsOcc(it,o))continue;for(const c of combos(o,null,it.cat==='outer'))if(c.ids.includes(id)&&!outs.some(x=>x.join()===c.ids.join()))outs.push(c.ids);}
   sheet(`<div class="hero">${piece(it,'disabled')}<div><h2>${esc(it.name)}</h2><p class="sub">Porté ${it.worn} fois ce mois-ci · ${it.st.map(s=>({casual:'décontracté',chic:'chic',soiree:'soirée',sport:'sport'}[s])).join(', ')}</p></div></div>
-  <label class="btn soft phbtn">${it.photo?'Changer la photo':'Mettre ma vraie photo'}<input type="file" accept="image/*" data-photofor="${id}" hidden></label><button class="btn ${isDirty(id)?'':'ghost'}" data-a="dirty" data-id="${id}">${isDirty(id)?'Il est propre, remettre dans ma garde-robe':'Mettre au linge sale'}</button>${isDirty(id)?'<p class="note">MaisonFit ne te le propose plus jusqu\'à ce qu\'il soit propre.</p>':''}
+  <label class="btn soft phbtn">${it.photo?'Changer la photo':'Mettre ma vraie photo'}<input type="file" accept="image/*" data-photofor="${id}" hidden></label><button class="btn ghost" data-a="delitem" data-id="${id}">Retirer ce vêtement</button><button class="btn ${isDirty(id)?'':'ghost'}" data-a="dirty" data-id="${id}">${isDirty(id)?'Il est propre, remettre dans ma garde-robe':'Mettre au linge sale'}</button>${isDirty(id)?'<p class="note">MaisonFit ne te le propose plus jusqu\'à ce qu\'il soit propre.</p>':''}
   <h2>Ça va avec</h2>${Object.keys(CATS).filter(c=>c!==it.cat).map(c=>{const l=others.filter(x=>x.cat===c);return l.length?`<p class="note">${CATS[c]}</p><div class="mini">${l.map(x=>`<div class="piece"><span class="ph">${svg(x)}</span><small>${esc(x.name)}</small></div>`).join('')}</div>`:''}).join('')}
   <h2>Tes tenues futures (${outs.length})</h2><div class="olist">${outs.slice(0,4).map(ids=>`<div class="outfit">${ids.map(i=>svg(get(i))).join('')}<button class="heart" data-favids="${ids.join(',')}" aria-label="Garder">♡</button></div>`).join('')}</div>`);
 }
@@ -1177,6 +1177,9 @@ document.addEventListener('click',e=>{
     case 'qskip':QQ.shift();qNext();break;
     case 'privacy':sheet(PRIVACY);break;
     case 'backup':backup();break;
+    case 'delitem':sheet(`<h2>Retirer ce vêtement ?</h2><p class="sub">Il disparaîtra de ta garde-robe et de tes looks enregistrés.</p><div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="delitemok" data-id="${d.id}">Retirer</button></div>`,true);break;
+    case 'delitemok':delItem(+d.id);ov.innerHTML='';render();break;
+    case 'wipeask':sheet('<h2>Tout supprimer ?</h2><p class="sub">Tes vêtements, tes photos et tes looks seront effacés de ce téléphone. Pense à sauvegarder avant si tu veux les garder.</p><div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="wipe">Tout supprimer</button></div>',true);break;
     case 'wipe':wipeLocal();S=fresh();ov.innerHTML='';render();obSheet();break;
     case 'tutoagain':S.tuto=0;tutoSheet();break;
     case 'restyle':obSheet();break;
@@ -1214,7 +1217,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){ov.innerHTML='';ren
 const LS_KEY='maisonfit:v1';
 try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('native');}catch(_){}
 const loadLocal=()=>{try{const t=localStorage.getItem(LS_KEY);if(!t)return {};const d=JSON.parse(t);if(d&&d.livew)setLive(d.livew);return d;}catch(_){return {};}};
-let saveT=null;const saveLocal=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(_){}},300);};
+let saveT=null;const saveLocal=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S));S.full=0;}catch(_){if(!S.full){S.full=1;sheet('<h2>Téléphone plein pour MaisonFit</h2><p class="sub">Tes derniers changements ne sont pas enregistrés. Retire quelques vêtements ou photos puis réessaie.</p>');}}},300);};
+function delItem(id){const has=a=>Array.isArray(a)&&a.includes(id);S.items=S.items.filter(i=>i.id!==id);S.favs=(S.favs||[]).filter(f=>!has(f));['dirty','gsel','seen'].forEach(k=>{if(Array.isArray(S[k]))S[k]=S[k].filter(x=>x!==id);});if(has(S.eve))S.eve=null;(S.hl||[]).forEach(h=>{h.looks=(h.looks||[]).filter(l=>!has(l));});if(S.trip&&S.trip.plan)S.trip.plan=null;S.cur=null;pick();}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(_){}
 const wipeLocal=()=>{try{localStorage.removeItem(LS_KEY);}catch(_){}};
 const PRIVACY=`<div class="priv"><h2>Confidentialité</h2>
 <p class="sub">Mise à jour le 29 novembre 2026</p>
