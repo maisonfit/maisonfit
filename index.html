@@ -1050,7 +1050,7 @@ function itemSheet(id){
   const it=get(id);const others=S.items.filter(x=>x.cat!==it.cat&&ok2(x.col,it.col)&&x.st.some(s=>it.st.includes(s)));
   const outs=[];for(const o of Object.keys(OCC)){if(!fitsOcc(it,o))continue;for(const c of combos(o,null,it.cat==='outer'))if(c.ids.includes(id)&&!outs.some(x=>x.join()===c.ids.join()))outs.push(c.ids);}
   sheet(`<div class="hero">${piece(it,'disabled')}<div><h2>${esc(it.name)}</h2><p class="sub">Porté ${it.worn} fois ce mois-ci · ${it.st.map(s=>({casual:'décontracté',chic:'chic',soiree:'soirée',sport:'sport'}[s])).join(', ')}</p></div></div>
-  <label class="btn soft phbtn">${it.photo?'Changer la photo':'Mettre ma vraie photo'}<input type="file" accept="image/*" data-photofor="${id}" hidden></label><button class="btn ghost" data-a="delitem" data-id="${id}">Retirer ce vêtement</button><button class="btn ${isDirty(id)?'':'ghost'}" data-a="dirty" data-id="${id}">${isDirty(id)?'Il est propre, remettre dans ma garde-robe':'Mettre au linge sale'}</button>${isDirty(id)?'<p class="note">MaisonFit ne te le propose plus jusqu\'à ce qu\'il soit propre.</p>':''}
+  <label class="btn soft phbtn">${it.photo?'Changer la photo':'Mettre ma vraie photo'}<input type="file" accept="image/*" data-photofor="${id}" hidden></label><button class="btn ghost" data-a="edititem" data-id="${id}">Modifier</button><button class="btn ghost" data-a="delitem" data-id="${id}">Retirer ce vêtement</button><button class="btn ${isDirty(id)?'':'ghost'}" data-a="dirty" data-id="${id}">${isDirty(id)?'Il est propre, remettre dans ma garde-robe':'Mettre au linge sale'}</button>${isDirty(id)?'<p class="note">MaisonFit ne te le propose plus jusqu\'à ce qu\'il soit propre.</p>':''}
   <h2>Ça va avec</h2>${Object.keys(CATS).filter(c=>c!==it.cat).map(c=>{const l=others.filter(x=>x.cat===c);return l.length?`<p class="note">${CATS[c]}</p><div class="mini">${l.map(x=>`<div class="piece"><span class="ph">${svg(x)}</span><small>${esc(x.name)}</small></div>`).join('')}</div>`:''}).join('')}
   <h2>Tes tenues futures (${outs.length})</h2><div class="olist">${outs.slice(0,4).map(ids=>`<div class="outfit">${ids.map(i=>svg(get(i))).join('')}<button class="heart" data-favids="${ids.join(',')}" aria-label="Garder">♡</button></div>`).join('')}</div>`);
 }
@@ -1078,7 +1078,7 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('[data-qcol],[data-tog],[data-wsrc],[data-defocc],[data-setlang],[data-qcat],[data-appmode],[data-tocc],[data-pk],[data-tab],[data-a],[data-av],[data-acctab],[data-hl],[data-hlgo],[data-hladd],[data-pwhen],[data-pocc],[data-swap],[data-doswap],[data-lang],[data-fav],[data-sty],[data-avoid],[data-ban],[data-why],[data-gender],[data-accent],[data-cm],[data-cq],[data-askref],[data-gsel],[data-prof],[data-follow],[data-pf],[data-story],[data-closesv],[data-svr],[data-shopv],[data-group],[data-match],[data-quick],[data-buy],[data-feed],[data-cmp],[data-rx],[data-recreate],[data-addf],[data-vis],[data-vote],[data-report],[data-hi],[data-voice],[data-pstyle],[data-nfreq],[data-nh],[data-wt],[data-pickday],[data-choose],[data-item],[data-f],[data-occ],[data-st],[data-cand],[data-close],[data-favids],[data-unfav],[data-col]');if(!g)return;
   const d=g.dataset;
   if(d.close!=null){if(e.target===g||g.tagName==='BUTTON')ov.innerHTML='';return;}
-  if(d.qcol){if(QQ[0])QQ[0].col=d.qcol;document.querySelectorAll('[data-qcol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qcol===d.qcol));return;}
+  if(d.ecat){EE.t=d.ecat;document.querySelectorAll('[data-ecat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ecat===EE.t));return;}if(d.ecol){EE.col=d.ecol;document.querySelectorAll('[data-ecol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ecol===EE.col));return;}if(d.qcol){if(QQ[0])QQ[0].col=d.qcol;document.querySelectorAll('[data-qcol]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qcol===d.qcol));return;}
   if(d.tog){S.nset={...(S.nset||{}),[d.tog]:!nOn(d.tog)};render();scheduleNotifs();return;}
   if(d.wsrc){S.wsrc=d.wsrc;if(d.wsrc==='geo'){S.wcoord=null;liveWeather(true);}render();return;}
   if(d.defocc){S.defocc=d.defocc;S.occ=d.defocc;S.cur=null;render();return;}
@@ -1177,6 +1177,8 @@ document.addEventListener('click',e=>{
     case 'qskip':QQ.shift();qNext();break;
     case 'privacy':sheet(PRIVACY);break;
     case 'backup':backup();break;
+    case 'edititem':editSheet(+d.id);break;
+    case 'esave':eSave(+d.id);break;
     case 'delitem':sheet(`<h2>Retirer ce vêtement ?</h2><p class="sub">Il disparaîtra de ta garde-robe et de tes looks enregistrés.</p><div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="delitemok" data-id="${d.id}">Retirer</button></div>`,true);break;
     case 'delitemok':delItem(+d.id);ov.innerHTML='';render();break;
     case 'wipeask':sheet('<h2>Tout supprimer ?</h2><p class="sub">Tes vêtements, tes photos et tes looks seront effacés de ce téléphone. Pense à sauvegarder avant si tu veux les garder.</p><div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="wipe">Tout supprimer</button></div>',true);break;
@@ -1287,6 +1289,15 @@ function qNext(){if(!QQ.length){ov.innerHTML='';S.tab='wardrobe';S.filter='all';
   <div class="filt" style="flex-wrap:wrap">${QTYPES.map(([v,l])=>`<button data-qcat="${v}" aria-pressed="${QQcat===v}">${l}</button>`).join('')}</div>
   <p class="note">Couleur détectée</p><div class="sw" id="qsw">${Object.keys(COLORS).map(c=>`<button type="button" data-qcol="${c}" aria-label="${c}" aria-pressed="${q.col===c}" style="background:${COLORS[c]}"></button>`).join('')}</div>
   <div class="trow"><button class="btn ghost" data-a="qskip">Passer</button><button class="btn" data-a="qsave">Ajouter</button></div>`,true);}
+let EE={t:'',col:''};
+function editSheet(id){const it=get(id);if(!it)return;EE={t:it.shape+'|'+it.cat,col:it.col};
+  sheet(`<h2>Modifier</h2><p class="note">Nom</p><input class="tin" id="ename" maxlength="60" value="${esc(it.name)}" aria-label="Nom du vêtement">
+  <p class="note">Type</p><div class="filt" style="flex-wrap:wrap">${QTYPES.map(([v,l])=>`<button data-ecat="${v}" aria-pressed="${EE.t===v}">${l}</button>`).join('')}</div>
+  <p class="note">Couleur</p><div class="sw">${Object.keys(COLORS).map(c=>`<button type="button" data-ecol="${c}" aria-label="${c}" aria-pressed="${EE.col===c}" style="background:${COLORS[c]}"></button>`).join('')}</div>
+  <div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="esave" data-id="${id}">Enregistrer</button></div>`,true);}
+function eSave(id){const it=get(id);if(!it)return;const n=(document.getElementById('ename').value||'').trim().slice(0,60);if(n)it.name=n;
+  if(QTYPES.some(t=>t[0]===EE.t)){const [shape,cat]=EE.t.split('|');if(cat!==it.cat){S.cur=null;S.eve=null;}it.shape=shape;it.cat=cat;it.w=shape==='pull'||shape==='coat'?2:1;it.rain=shape==='boot'||shape==='coat'?1:0;}
+  if(COLORS[EE.col])it.col=EE.col;ov.innerHTML='';if(!S.cur)pick();render();itemSheet(id);}
 function qSave(){const q=QQ.shift();if(!q)return;const [shape,cat]=QQcat.split('|');const lab=(QTYPES.find(t=>t[0]===QQcat)||['',''])[1];
   S.items.push({id:uid++,cat,shape,name:`${lab} ${q.col}`,col:q.col,st:['casual'],w:shape==='pull'||shape==='coat'?2:1,rain:shape==='boot'||shape==='coat'?1:0,worn:0,mine:1,photo:q.url});qNext();}
 
