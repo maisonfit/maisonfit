@@ -207,6 +207,7 @@ label.add{cursor:pointer}
 form.addf{display:grid;gap:10px}
 form.addf select,form.addf input{border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px;width:100%;min-height:48px;background:var(--paper)}
 .sw{display:flex;flex-wrap:wrap;gap:10px}
+.idea{display:flex;flex-direction:column;gap:10px}.idrow{display:flex;gap:8px}.idrow .btn{width:52px;flex:none;padding:0;font-size:20px}
 .cpk{display:flex;flex-direction:column;gap:10px}.cpkl{display:flex;flex-wrap:wrap;gap:8px}
 .cpkl button{display:flex;align-items:center;gap:8px;padding:7px 13px 7px 8px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:600 13px Manrope,system-ui,sans-serif;cursor:pointer}
 .cpkl button i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14);flex:none}
@@ -715,6 +716,7 @@ function today(){
   ${S.storyToday?'':`<button class="btn ghost" data-a="addstory">Ajouter à ma story 🔥</button>`}
   <button class="btn soft" data-a="fav">♡ Ajouter à mes favoris</button>
   ${S.eve?eveHTML():`<button class="btn ghost" data-a="plan">Mon programme change, adapte mon look</button>`}
+  <form class="idea" id="ideaform" role="search"><p class="note">Des idées de tenues</p><div class="idrow"><input class="tin" id="ideaq" type="search" maxlength="80" placeholder="Ex. tenue mariage hiver" aria-label="Rechercher une idée de tenue" enterkeyhint="search" autocomplete="off"><button class="btn" type="submit" aria-label="Rechercher">↗</button></div><button class="btn ghost" type="button" data-a="ideas">Des idées autour de ce look</button></form>
   ${S.plus?'':`<p class="cnt">${Math.max(0,1-S.rerolls)} changement de look gratuit aujourd'hui</p>`}`;
 }
 const WK=[{d:'Lun',t:11,r:1},{d:'Mar',t:14,r:0},{d:'Mer',t:16,r:0},{d:'Jeu',t:9,r:1},{d:'Ven',t:13,r:0},{d:'Sam',t:18,r:0},{d:'Dim',t:15,r:0}];
@@ -1187,6 +1189,7 @@ document.addEventListener('click',e=>{
     case 'backup':backup();break;
     case 'edititem':editSheet(+d.id);break;
     case 'esave':eSave(+d.id);break;
+    case 'ideas':openIdeas(lookQuery());break;
     case 'delitem':sheet(`<h2>Retirer ce vêtement ?</h2><p class="sub">Il disparaîtra de ta garde-robe et de tes looks enregistrés.</p><div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="delitemok" data-id="${d.id}">Retirer</button></div>`,true);break;
     case 'delitemok':delItem(+d.id);ov.innerHTML='';render();break;
     case 'wipeask':sheet('<h2>Tout supprimer ?</h2><p class="sub">Tes vêtements, tes photos et tes looks seront effacés de ce téléphone. Pense à sauvegarder avant si tu veux les garder.</p><div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="wipe">Tout supprimer</button></div>',true);break;
@@ -1216,7 +1219,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.restore&&e.target.files&&e.target.files[0]){restore(e.target.files[0]);e.target.value='';return;}if(e.target.dataset&&e.target.dataset.multiadd&&e.target.files&&e.target.files.length){multiAdd([...e.target.files]);e.target.value='';return;}if(e.target.dataset&&e.target.dataset.photofor&&e.target.files&&e.target.files[0]){const id=+e.target.dataset.photofor;readPhoto(e.target.files[0]).then(r=>{const it=get(id);if(it){it.photo=r.url;it.mine=1;}render();itemSheet(id);}).catch(()=>{});return;}if(e.target.id==='aphoto'&&e.target.files&&e.target.files[0]){readPhoto(e.target.files[0]).then(r=>{addPhoto=r.url;addCol=r.col;const pv=document.getElementById('aprev');if(pv){pv.src=r.url;pv.hidden=false;}const l=document.getElementById('aphotol');if(l)l.textContent='Changer la photo';document.querySelectorAll('#asw [data-col]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.col===r.col));}).catch(()=>{});return;}if(['tcity','tfrom','tto'].includes(e.target.id)){const T=S.trip,v=e.target.value;if(e.target.id==='tcity')T.city=v.trim();if(e.target.id==='tfrom'){T.from=v;if(!T.to||T.to<v)T.to=addD(v,3);}if(e.target.id==='tto')T.to=v<T.from?T.from:v;T.plan=null;T.packed=[];render();fetchLive();return;}if(e.target.id==='themecol'){S.accent=e.target.value;applyAccent();document.querySelectorAll('[data-accent]').forEach(b=>b.setAttribute('aria-pressed','false'));return;}if(e.target.id==='photoin'){const f=e.target.files&&e.target.files[0];if(!f||!S.group)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);let url;try{url=cv.toDataURL('image/jpeg',.82);}catch(_){url=r.result;}ov.innerHTML='';sendMsg(S.group,{u:'me',t:'',img:url});};im.onerror=()=>{ov.innerHTML='';};im.src=r.result;};r.readAsDataURL(f);return;}if(e.target.id==='tmp'||e.target.id==='wea'){if(e.target.id==='tmp')S.tmp=e.target.selectedIndex;else S.wea=e.target.value;S.seen=[];S.week=null;pick();if(S.eve)evening();render();}});
-document.addEventListener('submit',e=>{if(e.target.id==='profform'){e.preventDefault();S.prof={name:document.getElementById('pfname').value.trim()||'Cléa',handle:(document.getElementById('pfhandle').value.trim()||'clea').replace(/[^a-zA-Z0-9._]/g,''),bio:document.getElementById('pfbio').value.trim()};ov.innerHTML='';render();return;}
+document.addEventListener('submit',e=>{if(e.target.id==='ideaform'){e.preventDefault();const q=(document.getElementById('ideaq').value||'').trim();if(q)openIdeas(q+' tenue');return;}if(e.target.id==='profform'){e.preventDefault();S.prof={name:document.getElementById('pfname').value.trim()||'Cléa',handle:(document.getElementById('pfhandle').value.trim()||'clea').replace(/[^a-zA-Z0-9._]/g,''),bio:document.getElementById('pfbio').value.trim()};ov.innerHTML='';render();return;}
   if(e.target.id==='hlform'){e.preventDefault();if(!S.cur)pick();seedHL();S.hl.push({n:document.getElementById('hlname').value.trim()||'Nouveau',looks:[[...S.cur]]});ov.innerHTML='';render();return;}if(e.target.id==='cmf'){e.preventDefault();const v=document.getElementById('cmin').value.trim();if(v)addComment(+e.target.dataset.id,v);return;}if(e.target.id==='svf'){e.preventDefault();const i=document.getElementById('svmsg');if(i&&i.value.trim()){i.value='';i.placeholder='Message envoyé ✓';}return;}if(e.target.id==='compf'){e.preventDefault();const v=document.getElementById('cmsg').value.trim();if(v&&S.group)sendMsg(S.group,{u:'me',t:v});return;}if(e.target.id==='thf'){e.preventDefault();const st=[...document.querySelectorAll('#thf [data-st][aria-pressed=true]')].map(b=>b.dataset.st);const t={k:'c'+Date.now(),n:document.getElementById('thn').value.trim()||'Mon thème',st:st.length?st:['casual']};S.themes.push(t);addTheme(t);S.occ=t.k;S.seen=[];pick();ov.innerHTML='';S.tab='today';render();return;}
   if(e.target.id==='cityf'){e.preventDefault();cityWeather(document.getElementById('wcity').value);return;}
   if(e.target.id!=='addf')return;e.preventDefault();const [shape,cat]=document.getElementById('as').value.split('|');const st=document.getElementById('ast').value;
@@ -1241,6 +1244,8 @@ const PRIVACY=`<div class="priv"><h2>Confidentialité</h2>
 <p>Les polices de l'appli sont chargées depuis Google Fonts, qui reçoit ton adresse IP comme pour n'importe quel site. Ça disparaîtra quand elles seront intégrées à l'appli.</p>
 <h3>Les photos</h3>
 <p>Le fond de tes photos est retiré par une IA qui tourne sur ton téléphone. Sur Android elle est fournie par les services Google Play. Tes photos ne sont jamais envoyées.</p>
+<h3>Les idées de tenues</h3>
+<p>Quand tu cherches des idées, la recherche s'ouvre sur Pinterest. Seuls les mots de ta recherche sont transmis, jamais tes photos.</p>
 <h3>Les notifications</h3>
 <p>Les rappels sont programmés sur ton téléphone. Tu peux les couper dans les réglages à tout moment.</p>
 <h3>Pas de pub ni de pistage</h3>
@@ -1322,6 +1327,13 @@ const cnorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function cpk(attr,sel,id){sel=sel||[];return `<div class="cpk"><input class="tin cpkq" type="search" placeholder="Rechercher une couleur…" aria-label="Rechercher une couleur" autocomplete="off" enterkeyhint="done"><div class="cpkl"${id?` id="${id}"`:''}>${Object.keys(COLORS).map((k,i)=>`<button type="button" data-${attr}="${k}" data-cn="${cnorm(CN[k])}" aria-pressed="${sel.includes(k)}"${i<8?'':' hidden'}><i style="background:${COLORS[k]}"></i>${CN[k]}</button>`).join('')}</div><p class="note cpk0" hidden>Aucune couleur trouvée</p></div>`;}
 function cpkFilter(box){const q=cnorm(box.querySelector('.cpkq').value.trim());let n=0;box.querySelectorAll('.cpkl button').forEach((b,i)=>{const m=q?b.dataset.cn.includes(q):i<8;b.hidden=!m;if(m)n++;});box.querySelector('.cpk0').hidden=n>0;}
 document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('.cpkq');if(q)cpkFilter(q.parentElement);});
+// Idées de tenues : on n'envoie que les mots de la recherche (type et couleur), jamais de nom ni de photo.
+function lookQuery(){const its=(S.cur||[]).map(get).filter(Boolean);const lab=it=>{const t=QTYPES.find(q=>q[0].split('|')[0]===it.shape);return t?t[1].toLowerCase():'';};
+  const w=its.filter(i=>i.cat!=='shoes').map(i=>[lab(i),(CN[i.col]||'').toLowerCase()].filter(Boolean).join(' ')).filter(Boolean).slice(0,3);
+  return [...w,S.gender==='h'?'tenue homme':'tenue femme'].join(' ');}
+function openIdeas(q){const u='https://www.pinterest.fr/search/pins/?q='+encodeURIComponent(String(q).slice(0,120));
+  const B=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;if(B&&B.open){B.open({url:u,presentationStyle:'popover'}).catch(()=>window.open(u,'_blank','noopener'));return;}
+  window.open(u,'_blank','noopener');}
 function readPhoto(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onerror=ko;fr.onload=()=>{aiCutout(fr.result).then(r=>{if(r){ok(r);return;}const im=new Image();im.onerror=ko;im.onload=()=>{const M=480,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const w=c.width,hh=c.height;const d=x.getImageData(Math.round(w*.3),Math.round(hh*.3),Math.max(1,Math.round(w*.4)),Math.max(1,Math.round(hh*.4))).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}const cut=cutout(c);if(cut){ok(cut);return;}ok({url:c.toDataURL('image/jpeg',.72),col:nearestColor([r/n,g/n,b/n])});};im.src=fr.result;});};fr.readAsDataURL(file);});}
 let addPhoto=null;
 const QTYPES=[['tee|top','T-shirt'],['pull|top','Pull'],['shirt|top','Chemise'],['jean|bottom','Jean'],['pant|bottom','Pantalon'],['skirt|bottom','Jupe'],['sneak|shoes','Baskets'],['boot|shoes','Bottines'],['jacket|outer','Veste'],['coat|outer','Manteau']];
