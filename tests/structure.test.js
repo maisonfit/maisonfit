@@ -39,3 +39,6 @@ test("le tuto montre chaque onglet et finit sur l'ajout de photos", () => {
 test("la météo peut venir d'une ville choisie", () => {
   assert.ok(html.includes("geocoding-api.open-meteo.com/v1/search"));
 });
+test("Échap ne ferme que les fenêtres qui ont un bouton Fermer ou Annuler", () => {
+  assert.ok(html.includes("e.key==='Escape'&&ov.querySelector('[data-close]')"), "Échap ferme aussi l'accueil ou le quiz");
+});
