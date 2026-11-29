@@ -19,6 +19,8 @@
     "@capacitor/core": "^8.6.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/ios": "^8.6.0",
-    "@capacitor/local-notifications": "^8.2.0"
+    "@capacitor/local-notifications": "^8.2.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@capacitor-mlkit/subject-segmentation": "^8.0.0"
   }
 }
