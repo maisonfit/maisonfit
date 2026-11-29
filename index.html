@@ -127,6 +127,9 @@ html.native .status,html.native .demo{display:none!important}
 @keyframes tpulse{50%{box-shadow:0 0 0 5px var(--acc,#d8c8b0)}}
 @media (prefers-reduced-motion:reduce){.tabs button.tuto-on::after{animation:none}}
 .tabs{position:relative;z-index:7}
+.setb{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 11px;border-radius:999px;border:0;background:var(--ink);color:var(--paper);font-weight:700;font-size:14px;flex:none}
+.setb svg{width:19px;height:19px}
+.sub .streak{margin-right:6px;vertical-align:1px}
 .gearb{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);display:grid;place-items:center}
 .gearb svg{width:20px;height:20px}
 .backb{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font-size:24px;line-height:1}
@@ -678,12 +681,12 @@ function today(){
   if(!S.cur)pick();const w=WEA[S.wea];const its=(S.cur||[]).map(get);const hasOut=its.some(i=>i.cat==='outer');
   const d=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const N=notifHTML();const f=FC[S.wea];const now=NOWI[S.hi];
-  return `<div class="demo">Démo, heure ${HRS.map((x,i)=>`<button data-hi="${i}" aria-pressed="${S.hi===i}">${x}</button>`).join('')}</div>
+  return `<div class="brandbar"><span class="logo"><span class="lm">${MONO}</span>MAISONFIT</span><button class="setb" data-a="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Réglages</button></div><div class="demo">Démo, heure ${HRS.map((x,i)=>`<button data-hi="${i}" aria-pressed="${S.hi===i}">${x}</button>`).join('')}</div>
   <div class="demo"><button data-a="nv">Autre notif</button><button data-a="nset">Réglages notifs</button></div>
   <div class="notif" role="status" style="${N.quiet?'opacity:.55':''}"><span class="ic">${MONO}</span><span><b>${esc(N.t)}</b><small>${esc(N.m)}</small></span><time>${S.hi===0?(S.nh||'7:30'):HRS[S.hi]}</time>${N.look&&S.cur?`<div class="nlook">${S.cur.map(id=>`<span>${svg(get(id))}</span>`).join('')}</div>`:''}${N.act?`<div class="act"><button data-a="evening">Oui, adapte mon look</button><button data-a="noeve">Non, je reste</button></div>`:''}${N.act2?`<div class="act"><button data-a="wear">Oui, je l'ai porté</button></div>`:''}</div>
-  <div class="brandbar"><span class="logo"><span class="lm">${MONO}</span>MAISONFIT</span><span style="display:flex;gap:8px;align-items:center"><span class="streak">Série ${S.streak} jours</span><button class="gearb" data-a="settings" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span></div>
+  
   <div class="hours" aria-label="Météo heure par heure">${f.map((x,i)=>`<div class="${i===now?'now':''}"><span>${i===now?'Maint.':x[0]+'h'}</span>${wic(x[1],x[2],x[0]>=21)}<b>${x[1]}°</b></div>`).join('')}</div>
-  <h1>Ton look <em>${esc(OCCN[S.occ].toLowerCase())}</em> du jour</h1><p class="sub">${d}, ${esc(wPlace())}</p>${S.wea==='live'?'':`<button class="wdemo" data-a="settings">Météo de démonstration · Activer la vraie météo ›</button>`}
+  <h1>Ton look <em>${esc(OCCN[S.occ].toLowerCase())}</em> du jour</h1><p class="sub"><span class="streak">Série ${S.streak} jours</span> ${d}, ${esc(wPlace())}</p>${S.wea==='live'?'':`<button class="wdemo" data-a="settings">Météo de démonstration · Activer la vraie météo ›</button>`}
   <div class="filt">${Object.keys(OCC).map(k=>`<button data-occ="${k}" aria-pressed="${S.occ===k}">${esc(OCCN[k])}</button>`).join('')}<button data-a="theme" style="border-style:dashed">+ Personnaliser</button></div>
   ${S.cur?`<div class="canvas ${hasOut?'':'noout'}">${its.map(i=>`<button class="p s-${i.cat}" data-item="${i.id}" aria-label="${esc(i.name)}">${svg(i)}</button>`).join('')}<span class="lbl">${w.n}</span></div>
   <p class="why">${esc(why())}</p>
@@ -906,7 +909,7 @@ function account(){seedHL();const P=S.prof||{name:'Cléa',handle:'clea',bio:'Ét
   const grid=tab==='looks'?mine.map(p=>canvasOf(p.items)).join('')||'<p class="note" style="grid-column:1/-1">Publie ton premier look pour remplir ton profil.</p>'
     :tab==='favs'?(S.favs||[]).map(f=>canvasOf(f.map(get).filter(Boolean))).join('')||'<p class="note" style="grid-column:1/-1">Aucun favori pour le moment.</p>'
     :'';
-  return `<div class="brandbar"><span class="logo" style="letter-spacing:.05em;font-size:20px">@${esc(P.handle)}</span><button class="swapb" data-a="settings" style="border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;background:var(--paper);color:var(--ink);font-weight:700">Réglages</button></div>
+  return `<div class="brandbar"><span class="logo" style="letter-spacing:.05em;font-size:20px">@${esc(P.handle)}</span><button class="setb" data-a="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Réglages</button></div>
   <div class="acc-top"><button class="namebtn" data-a="avatar" aria-label="Modifier mon avatar" style="position:relative">${meAv(84)}<span style="position:absolute;right:-2px;bottom:-2px;background:var(--ink);color:var(--paper);border:2px solid var(--paper);border-radius:999px;font-size:11px;font-weight:800;padding:2px 8px">${S.avatar?'Modifier':'Créer'}</span></button><div class="counts" style="border:0;padding:0"><span><b>${mine.length+42}</b><small>looks</small></span><span><b>${kf(S.followers||128)}</b><small>abonnés</small></span><span><b>${(S.follow||[]).length+Object.keys(FST0).length}</b><small>abonnements</small></span></div></div>
   <div><b style="font-size:16px">${esc(P.name)}</b><p class="cap2" style="margin-top:2px">${esc(P.bio)}</p><div class="tags" style="margin-top:6px">${(S.styles||[]).map(s=>`<span>${{chic:'Chic',street:'Streetwear',casual:'Casual',sport:'Sporty',mini:'Minimaliste',color:'Coloré'}[s]}</span>`).join('')}<span>🔥 ${S.streak} jours</span>${S.plus?'<span>MaisonFit+</span>':''}</div></div>
   <div class="row"><button class="btn ghost" data-a="editprof">Modifier le profil</button><button class="btn ghost" data-a="shareprof">Partager le profil</button></div>
