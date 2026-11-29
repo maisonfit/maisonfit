@@ -116,6 +116,7 @@ h2{font:500 22px/1.15 'Bodoni Moda',serif;margin:0}
 .ess button[aria-pressed=true] span{text-decoration:line-through;color:var(--mut)}
 .mdot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px;border:1.5px solid #8a857f}.mdot.light{background:#fff}.mdot.dark{background:#0e0e0e}
 .ph{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+img.ph[src^="data:image/webp"],img.ph[src^="data:image/png"]{object-fit:contain;padding:8%;background:radial-gradient(100% 80% at 30% 20%,var(--studio),var(--studio2));filter:drop-shadow(0 10px 10px rgba(60,40,20,.16))}
 .aprev{height:180px;margin:8px 0}
 .phin{display:flex;align-items:center;justify-content:center;min-height:56px;border:1.5px dashed var(--line);border-radius:14px;font-weight:700;cursor:pointer;margin-bottom:8px}
 .phin input{position:absolute;width:1px;height:1px;opacity:0}
@@ -1277,9 +1278,26 @@ function liveWeather(force){
 const wPlace=()=>S.wea==='live'?(S.livew&&S.livew.place)||'Ta position':'Toulouse';
 const W_STATUS={blocked:"Météo en direct impossible ici. Elle marche dans l'appli installée.",denied:"Position refusée. Choisis ta ville ci-dessous.",nogeo:"Position indisponible. Choisis ta ville ci-dessous.",nocity:"Ville introuvable. Vérifie l'orthographe.",load:"Chargement de la météo…",offline:"Pas de réseau. La météo se mettra à jour dès que tu seras connecté."};
 window.addEventListener('online',()=>{if(S&&S.wstatus==='offline'){S.wstatus='load';liveWeather(true);}});
-const PALETTE_RGB=()=>Object.entries(COLORS).map(([k,v])=>[k,[1,3,5].map(i=>parseInt(v.slice(i,i+2),16))]);
-function nearestColor(rgb){let best='blanc',bd=1e9;for(const [k,c] of PALETTE_RGB()){const d=(c[0]-rgb[0])**2+(c[1]-rgb[1])**2+(c[2]-rgb[2])**2;if(d<bd){bd=d;best=k;}}return best;}
-function readPhoto(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onerror=ko;fr.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{const M=480,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const w=c.width,hh=c.height;const d=x.getImageData(Math.round(w*.3),Math.round(hh*.3),Math.max(1,Math.round(w*.4)),Math.max(1,Math.round(hh*.4))).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}ok({url:c.toDataURL('image/jpeg',.72),col:nearestColor([r/n,g/n,b/n])});};im.src=fr.result;};fr.readAsDataURL(file);});}
+const toLab=([r,g,b])=>{const f=c=>(c/=255)>.04045?((c+.055)/1.055)**2.4:c/12.92;r=f(r);g=f(g);b=f(b);const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;const X=t((r*.4124+g*.3576+b*.1805)/.95047),Y=t(r*.2126+g*.7152+b*.0722),Z=t((r*.0193+g*.1192+b*.9505)/1.08883);return [116*Y-16,500*(X-Y),200*(Y-Z)];};
+const PALETTE_LAB=()=>Object.entries(COLORS).map(([k,v])=>[k,toLab([1,3,5].map(i=>parseInt(v.slice(i,i+2),16)))]);
+function nearestColor(rgb){const L=toLab(rgb);let best='blanc',bd=1e9;for(const [k,c] of PALETTE_LAB()){const d=.5*(c[0]-L[0])**2+(c[1]-L[1])**2+(c[2]-L[2])**2;if(d<bd){bd=d;best=k;}}return best;}
+// Détourage sur le téléphone : retire un fond uni autour du vêtement. Rien n'est envoyé.
+function cutout(c){try{const w=c.width,h=c.height,x=c.getContext('2d'),D=x.getImageData(0,0,w,h),p=D.data,N=w*h;
+  let br=0,bg=0,bb=0,bn=0;const bpx=[];for(let i=0;i<w;i++){bpx.push(i,(h-1)*w+i);}for(let j=1;j<h-1;j++){bpx.push(j*w,j*w+w-1);}
+  for(const k of bpx){br+=p[k*4];bg+=p[k*4+1];bb+=p[k*4+2];bn++;}br/=bn;bg/=bn;bb/=bn;
+  const dist=k=>Math.sqrt((p[k*4]-br)**2+(p[k*4+1]-bg)**2+(p[k*4+2]-bb)**2);let sd=0;for(const k of bpx)sd+=dist(k)**2;sd=Math.sqrt(sd/bn);
+  if(sd>38)return null;const T=Math.max(26,sd*2.6),m=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;
+  for(const k of bpx)if(!m[k]&&dist(k)<T){m[k]=1;q[qt++]=k;}
+  while(qh<qt){const k=q[qh++],i=k%w;for(const n of [i>0?k-1:-1,i<w-1?k+1:-1,k-w,k+w])if(n>=0&&n<N&&!m[n]&&dist(n)<T){m[n]=1;q[qt++]=n;}}
+  const fg=1-qt/N;if(fg<.08||fg>.9)return null;
+  let x0=w,y0=h,x1=0,y1=0,r=0,g=0,b=0,n=0;
+  for(let k=0;k<N;k++){if(m[k]){p[k*4+3]=0;continue;}const i=k%w,j=(k-i)/w;if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j;
+    if((i>0&&m[k-1])||(i<w-1&&m[k+1])||(j>0&&m[k-w])||(j<h-1&&m[k+w]))p[k*4+3]=150;else{r+=p[k*4];g+=p[k*4+1];b+=p[k*4+2];n++;}}
+  if(!n)return null;x.putImageData(D,0,0);const pad=Math.round(Math.max(x1-x0,y1-y0)*.06),cw=x1-x0+1+pad*2,ch=y1-y0+1+pad*2;
+  const o=document.createElement('canvas');o.width=cw;o.height=ch;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pad,pad,x1-x0+1,y1-y0+1);
+  let url=o.toDataURL('image/webp',.8);if(!url.startsWith('data:image/webp'))url=o.toDataURL('image/png');
+  return {url,col:nearestColor([r/n,g/n,b/n]),cut:1};}catch(_){return null;}}
+function readPhoto(file){return new Promise((ok,ko)=>{const fr=new FileReader();fr.onerror=ko;fr.onload=()=>{const im=new Image();im.onerror=ko;im.onload=()=>{const M=480,s=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const w=c.width,hh=c.height;const d=x.getImageData(Math.round(w*.3),Math.round(hh*.3),Math.max(1,Math.round(w*.4)),Math.max(1,Math.round(hh*.4))).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++;}const cut=cutout(c);if(cut){ok(cut);return;}ok({url:c.toDataURL('image/jpeg',.72),col:nearestColor([r/n,g/n,b/n])});};im.src=fr.result;};fr.readAsDataURL(file);});}
 let addPhoto=null;
 const QTYPES=[['tee|top','T-shirt'],['pull|top','Pull'],['shirt|top','Chemise'],['jean|bottom','Jean'],['pant|bottom','Pantalon'],['skirt|bottom','Jupe'],['sneak|shoes','Baskets'],['boot|shoes','Bottines'],['jacket|outer','Veste'],['coat|outer','Manteau']];
 let QQ=[],QQcat='tee|top',QQtotal=0;

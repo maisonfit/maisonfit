@@ -31,3 +31,9 @@ test('la politique de confidentialité est accessible', () => {
   assert.match(html, /const PRIVACY=/);
   assert.ok(existsSync(new URL('../public/confidentialite.html', import.meta.url)));
 });
+
+test('le détourage reste sur le téléphone', () => {
+  const fn = html.slice(html.indexOf('function cutout('), html.indexOf('function readPhoto('));
+  assert.ok(fn.length > 100);
+  assert.doesNotMatch(fn, /fetch\(|XMLHttpRequest|sendBeacon/);
+});
