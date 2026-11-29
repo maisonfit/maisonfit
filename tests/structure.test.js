@@ -13,3 +13,15 @@ test("le script de l'appli est bien formé", () => {
   const s = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(() => new Function(s));
 });
+test("les données sont sauvegardées sur le téléphone", () => {
+  assert.ok(html.includes("localStorage.setItem(LS_KEY"), 'sauvegarde absente');
+  assert.ok(html.includes("start(window.claude?.hot?.data??loadLocal())"), 'chargement au démarrage absent');
+});
+test("on peut ajouter un vêtement en photo", () => {
+  assert.ok(html.includes('id="aphoto" accept="image/*"'), 'champ photo absent');
+  assert.ok(html.includes('if(it.photo)return'), 'affichage photo absent');
+});
+test("la vraie météo est branchée et on peut supprimer ses données", () => {
+  assert.ok(html.includes('https://api.open-meteo.com/v1/forecast?latitude='), 'météo absente');
+  assert.ok(html.includes("case 'wipe'"), 'suppression des données absente');
+});
