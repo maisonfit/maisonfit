@@ -6,7 +6,9 @@ Ces règles s'appliquent à chaque modification du projet, par un humain ou par 
 - Jamais de modification directe sur `main` : une branche par changement, puis une pull request.
 - Le CI doit être entièrement vert avant de proposer une fusion. S'il est rouge, lire l'erreur, corriger et renvoyer jusqu'à ce qu'il soit vert.
 - Ne jamais désactiver, contourner ou affaiblir un contrôle du CI pour le faire passer. Corriger le code à la place.
-- Montrer le résultat à Cléa (captures, résumé) et attendre son accord avant toute fusion dans `main`.
+- Quand le CI est vert, fusionner dans `main` sans demander, puis envoyer à Cléa un résumé très court.
+- Demander l'accord de Cléa seulement pour : ce qui coûte de l'argent, ce qui devient public (publication sur les stores, visibilité du dépôt, envoi aux utilisateurs), la suppression de données ou de fonctionnalités, et les changements de concept, de marque ou de prix.
+- Réponses à Cléa : courtes, en puces, sans explication technique inutile.
 
 ## Sécurité (OWASP)
 Le projet suit l'OWASP Top 10 pour la partie web et l'OWASP MASVS pour l'appli mobile. Détail et checklist dans `docs/SECURITE.md`.
