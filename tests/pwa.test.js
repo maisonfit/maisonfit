@@ -25,3 +25,9 @@ test('la restauration de sauvegarde vérifie le fichier', () => {
   assert.match(html, /d\.app!=='maisonfit'\|\|!validBackup\(d\)/);
   assert.match(html, /PHOTO_OK=\/\^data:image/);
 });
+
+test('la politique de confidentialité est accessible', () => {
+  assert.match(html, /data-a="privacy"/);
+  assert.match(html, /const PRIVACY=/);
+  assert.ok(existsSync(new URL('../public/confidentialite.html', import.meta.url)));
+});

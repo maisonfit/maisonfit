@@ -29,6 +29,7 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .phone{width:min(100%,410px);background:var(--paper);border-radius:46px;border:9px solid #1e1e1e;box-shadow:0 0 0 1px #333,0 40px 80px -30px rgba(0,0,0,.8);overflow:hidden;display:flex;flex-direction:column;min-height:min(860px,calc(100vh - 80px));position:relative}
+.priv h3{font-size:15px;margin:16px 0 4px}.priv p{margin:0;color:var(--ink);font-size:14px}.priv .sub{color:var(--mut)}
 .cap{color:#8f8a85;font-size:13px;margin:14px 0 0;text-align:center}
 .status{display:flex;justify-content:space-between;align-items:center;padding:12px 26px 2px;font-weight:700;font-size:14px}
 .screen{flex:1;overflow:auto;padding:6px 20px 20px;display:flex;flex-direction:column;gap:16px}
@@ -671,6 +672,7 @@ ${S.wsrc==='city'?`<form class="cityf" id="cityf"><input id="wcity" class="tin" 
 <p class="note">Langue</p><div class="filt" style="flex-wrap:wrap">${[['fr','Français'],['en','English'],['es','Español'],['it','Italiano'],['de','Deutsch']].map(([k,n])=>`<button data-setlang="${k}" aria-pressed="${(S.lang||'fr')===k}">${n}</button>`).join('')}</div></section>
 <section class="setsec"><h2>Aide et données</h2>
 <button class="btn ghost" data-a="tutoagain">Revoir le tuto</button>
+<button class="btn ghost" data-a="privacy">Confidentialité</button>
 <button class="btn ghost" data-a="backup">Sauvegarder mes données</button>
 <label class="btn ghost phbtn">Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-restore="1" hidden></label>
 <button class="btn ghost" data-a="wipe">Supprimer mes données</button>
@@ -1173,6 +1175,7 @@ document.addEventListener('click',e=>{
     case 'clearex':{const mine=S.items.filter(i=>i.mine);if(!mine.length){sheet('<h2>Ajoute d\'abord tes vêtements</h2><p class="sub">Garde les exemples tant que ta garde-robe est vide, sinon MaisonFit ne peut pas te proposer de look.</p>');break;}S.items=mine;S.cur=null;S.seen=[];pick();render();break;}
     case 'qsave':qSave();break;
     case 'qskip':QQ.shift();qNext();break;
+    case 'privacy':sheet(PRIVACY);break;
     case 'backup':backup();break;
     case 'wipe':wipeLocal();S=fresh();ov.innerHTML='';render();obSheet();break;
     case 'tutoagain':S.tuto=0;tutoSheet();break;
@@ -1213,6 +1216,20 @@ try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isN
 const loadLocal=()=>{try{const t=localStorage.getItem(LS_KEY);if(!t)return {};const d=JSON.parse(t);if(d&&d.livew)setLive(d.livew);return d;}catch(_){return {};}};
 let saveT=null;const saveLocal=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(LS_KEY,JSON.stringify(S));}catch(_){}},300);};
 const wipeLocal=()=>{try{localStorage.removeItem(LS_KEY);}catch(_){}};
+const PRIVACY=`<div class="priv"><h2>Confidentialité</h2>
+<p class="sub">Mise à jour le 29 novembre 2026</p>
+<h3>Ce qui reste sur ton téléphone</h3>
+<p>Tes vêtements, tes photos, tes looks, ta valise et tes réglages sont enregistrés seulement sur ton téléphone. MaisonFit ne les envoie à aucun serveur et ne les vend à personne.</p>
+<h3>La météo</h3>
+<p>Pour la météo, l'appli envoie ta position arrondie à environ 1 km, ou le nom de la ville que tu écris, au service Open-Meteo. Rien d'autre n'est envoyé. Tu peux refuser la localisation et choisir une ville à la place.</p>
+<h3>Les polices d'écriture</h3>
+<p>Les polices de l'appli sont chargées depuis Google Fonts, qui reçoit ton adresse IP comme pour n'importe quel site. Ça disparaîtra quand elles seront intégrées à l'appli.</p>
+<h3>Les notifications</h3>
+<p>Les rappels sont programmés sur ton téléphone. Tu peux les couper dans les réglages à tout moment.</p>
+<h3>Pas de pub ni de pistage</h3>
+<p>Aucune publicité, aucun outil de mesure d'audience et aucun cookie de suivi.</p>
+<h3>Tes droits</h3>
+<p>Tu peux sauvegarder toutes tes données dans un fichier ou tout supprimer depuis les réglages. Pour toute question écris à maisonfit.app@gmail.com. Tu peux aussi contacter la CNIL sur cnil.fr.</p></div>`;
 const SHAPES_OK=/^[a-z]{2,12}$/,PHOTO_OK=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function validBackup(d){if(!d||typeof d!=='object'||Array.isArray(d))return false;if(!Array.isArray(d.items)||d.items.length>2000||!d.wthemes||!d.chosen)return false;
   return d.items.every(i=>i&&typeof i==='object'&&Number.isInteger(i.id)&&typeof i.name==='string'&&i.name.length<=120&&typeof i.cat==='string'&&SHAPES_OK.test(i.cat)&&typeof i.shape==='string'&&SHAPES_OK.test(i.shape)&&(i.photo==null||(typeof i.photo==='string'&&PHOTO_OK.test(i.photo))));}
