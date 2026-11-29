@@ -28,3 +28,14 @@ test("la vraie météo est branchée et on peut supprimer ses données", () => {
 test("la barre de démo est cachée dans l'appli mobile", () => {
   assert.ok(html.includes("html.native .status,html.native .demo{display:none!important}"));
 });
+test("un écran Réglages complet existe", () => {
+  for (const s of ["function settings()", "data-tog=", "data-wsrc=", "data-setlang=", "case 'clearex'"]) assert.ok(html.includes(s), s);
+});
+test("le tuto montre chaque onglet et finit sur l'ajout de photos", () => {
+  assert.ok(html.includes("const TUTO2="));
+  assert.ok(html.includes("tuto-on"));
+  assert.ok(html.includes('data-multiadd="1"'));
+});
+test("la météo peut venir d'une ville choisie", () => {
+  assert.ok(html.includes("geocoding-api.open-meteo.com/v1/search"));
+});
