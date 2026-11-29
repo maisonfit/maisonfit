@@ -1215,7 +1215,7 @@ document.addEventListener('submit',e=>{if(e.target.id==='profform'){e.preventDef
   if(e.target.id!=='addf')return;e.preventDefault();const [shape,cat]=document.getElementById('as').value.split('|');const st=document.getElementById('ast').value;
   S.items.push({id:uid++,cat,shape,name:document.getElementById('an').value.trim()||'Nouveau vêtement',col:addCol,st:[st,...(st==='chic'?['casual']:[])],w:shape==='pull'||shape==='coat'?2:1,rain:shape==='boot'||shape==='coat'?1:0,worn:0,mine:1,...(addPhoto?{photo:addPhoto}:{})});addPhoto=null;
   ov.innerHTML='';S.tab='wardrobe';S.filter='all';render();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){ov.innerHTML='';render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.querySelector('[data-close]')){ov.innerHTML='';render();}});
 
 const LS_KEY='maisonfit:v1';
 try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.documentElement.classList.add('native');}catch(_){}
