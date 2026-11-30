@@ -40,3 +40,16 @@ test('les en-têtes de sécurité HTTP sont définis', async () => {
   }
   assert.match(CSP, /frame-ancestors 'none'/);
 });
+
+test('aucune police ni ressource chargée depuis Google', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.match(html, /font-src 'self'/);
+});
+
+test('les champs texte ont une longueur maximale', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const inputs = html.match(/<input(?![^>]*type="(?:file|color|checkbox|range|date)")[^>]*>/g) || [];
+  const sans = inputs.filter((i) => !/maxlength=/.test(i));
+  assert.deepEqual(sans, []);
+});

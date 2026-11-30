@@ -1,7 +1,7 @@
 // Service worker MaisonFit : l'appli s'ouvre même sans réseau.
 // Règles : seulement les fichiers de notre propre site, jamais les appels météo ni les autres domaines.
-const CACHE = 'maisonfit-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'maisonfit-v2';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './fonts/manrope.woff', './fonts/bodoni.woff', './fonts/bodoni-italic.woff'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
