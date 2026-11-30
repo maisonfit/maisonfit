@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MaisonFit prototype</title>
@@ -10,8 +10,11 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Manrope';src:url(fonts/manrope.woff) format('woff');font-weight:200 800;font-display:swap}
+@font-face{font-family:'Bodoni Moda';src:url(fonts/bodoni.woff) format('woff');font-weight:400 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Bodoni Moda';src:url(fonts/bodoni-italic.woff) format('woff');font-weight:400 900;font-style:italic;font-display:swap}
+</style>
 <style>
 /* VOICE fashion house app for everyone: calm, confident, editorial
    IDEA the morning flat-lay a stylist lays on your bed, shot like a lookbook
@@ -665,7 +668,7 @@ ${tog('social','Mes amis','Likes, commentaires et nouvelles stories')}
 <p class="note">Jamais plus de 3 notifs par jour, jamais entre 22h et 7h.</p></section>
 <section class="setsec"><h2>Météo</h2>
 <div class="filt"><button data-wsrc="geo" aria-pressed="${S.wsrc!=='city'}">Ma position</button><button data-wsrc="city" aria-pressed="${S.wsrc==='city'}">Une ville</button></div>
-${S.wsrc==='city'?`<form class="cityf" id="cityf"><input id="wcity" class="tin" placeholder="Ex. Toulouse" value="${esc((S.wcoord&&S.wcoord.n)||'')}" autocomplete="off"><button class="btn" type="submit">OK</button></form>`:''}
+${S.wsrc==='city'?`<form class="cityf" id="cityf"><input maxlength="60" id="wcity" class="tin" placeholder="Ex. Toulouse" value="${esc((S.wcoord&&S.wcoord.n)||'')}" autocomplete="off"><button class="btn" type="submit">OK</button></form>`:''}
 <p class="wstat">${S.wea==='live'?`Météo en direct · ${esc(wPlace())} · ${WEA.live?WEA.live.t:''}°C`:(ws||'Météo de démonstration pour le moment.')}</p>
 <button class="btn ghost" data-a="wrefresh">Actualiser la météo</button></section>
 <section class="setsec"><h2>Mon quotidien</h2>
@@ -783,7 +786,7 @@ function trip(){if(S.trip&&S.trip.city&&!LIVE[norm(S.trip.city)])setTimeout(fetc
     ${T.plan.map((x,i)=>`<div class="day"><span class="dn">${+x.d.slice(8)}<small>${DAYS[new Date(x.d+'T12:00').getDay()]}<br>${x.w.t}°C${x.w.r?', pluie':''}</small></span><div><div class="top"><span class="th">${esc(OCCN[x.o])}</span>${wic(x.w.t,x.w.r,false).replace('<svg ','<svg width="24" height="24" ')}</div><div class="lk">${x.ids.map(id=>get(id)?svg(get(id)):'').join('')}</div></div></div>`).join('')}`;}
   return `<button class="btn ghost" data-tab="week">‹ Retour à ma semaine</button>
   <h1>Ma <em>valise</em></h1><p class="sub">Dis où tu pars et quand, MaisonFit regarde la météo sur place et fait ta valise.</p>
-  <p class="note">Destination</p><input class="tin" id="tcity" type="text" placeholder="Ville ou pays" value="${esc(T.city)}" autocomplete="off">
+  <p class="note">Destination</p><input maxlength="60" class="tin" id="tcity" type="text" placeholder="Ville ou pays" value="${esc(T.city)}" autocomplete="off">
   <div class="tdates"><label><span class="note">Aller</span><input class="tin" id="tfrom" type="date" min="${iso(new Date())}" value="${T.from}"></label><label><span class="note">Retour</span><input class="tin" id="tto" type="date" min="${T.from}" value="${T.to}"></label></div>
   ${T.city&&nd?(()=>{const ws=ds.map(d=>wxFor(T.city,d));const lo=Math.min(...ws.map(w=>w.t)),hi=Math.max(...ws.map(w=>w.t)),rn=ws.filter(w=>w.r).length;return `<div class="twx">${wic(Math.round((lo+hi)/2),rn>nd/2,false).replace('<svg ','<svg width="30" height="30" ')}<span><b>${esc(T.city)} · ${nd} jours</b><small>Entre ${lo}°C et ${hi}°C${rn?` · pluie prévue ${rn} jour${rn>1?'s':''}`:' · pas de pluie prévue'}</small>${(()=>{const L=LIVE[norm(T.city)];const all=L&&L.d&&ds.every(d=>L.d[d]);return `<small class="src">${!L||L.st==='load'?'Chargement de la météo en direct…':L.st==='ok'?(all?'Météo en direct':'En direct jusqu\'à 16 jours, puis moyenne de saison')+' · '+esc(L.place):(known(norm(T.city))?'Moyenne de saison · la météo en direct arrive avec la vraie appli':'Destination non reconnue, vérifie l\'orthographe')}</small>`;})()}</span></div>`;})():''}
   <p class="note">Sur place</p><div class="filt" style="flex-wrap:wrap">${TOCC.map(k=>`<button data-tocc="${k}" aria-pressed="${T.occ===k}">${esc(OCCN[k])}</button>`).join('')}</div>
@@ -842,7 +845,7 @@ function storyView(k){const ks=Object.keys(FST0);const i=ks.indexOf(k);S.seenS=S
   ov.innerHTML=`<div class="sv" role="dialog" aria-modal="true" aria-label="Story de ${esc(nm)}"><div class="bars">${(k==='me'?['me']:ks).map(x=>`<i class="${x===k||ks.indexOf(x)<i?'on':''}"></i>`).join('')}</div>
   <div class="sh">${avatar(k)}<span><b>${esc(nm)}</b><small>${k==='me'?'à l\'instant':AGO[k]} · ${k==='me'?'🔥 '+S.streak+' jours':'🔥 '+fst(k)+' jours ensemble'}</small></span><button class="x" data-closesv aria-label="Fermer">✕</button></div>
   <div class="stage">${k==='me'?'':`<button class="tapl" data-story="${ks[Math.max(0,i-1)]}" aria-label="Story précédente"></button><button class="tapr" data-story="${i<ks.length-1?ks[i+1]:''}" aria-label="Story suivante"></button>`}${canvasOf(its,'night')}<p class="scap">${esc(k==='me'?'Look du jour':p.cap)}</p>${k!=='me'&&!POSTED[k]?'<div class="sinfo">Story d\'hier. Hugo n\'a pas encore posté aujourd\'hui ⌛</div>':''}${k==='me'?`<div class="sinfo">Vu par ${Object.keys(FST0).filter(x=>POSTED[x]).map(x=>PEOPLE[x].n).join(', ')}</div>`:''}</div>
-  ${k==='me'?'':`<form class="sfoot" id="svf" data-to="${k}"><input id="svmsg" placeholder="Répondre à ${esc(nm)}…" aria-label="Répondre" autocomplete="off"><button type="button" data-svr="🔥" aria-label="Flamme">🔥</button><button type="button" data-svr="😍" aria-label="J'adore">😍</button></form>`}</div>`;}
+  ${k==='me'?'':`<form class="sfoot" id="svf" data-to="${k}"><input maxlength="300" id="svmsg" placeholder="Répondre à ${esc(nm)}…" aria-label="Répondre" autocomplete="off"><button type="button" data-svr="🔥" aria-label="Flamme">🔥</button><button type="button" data-svr="😍" aria-label="J'adore">😍</button></form>`}</div>`;}
 function social(){
   const fd=S.feed||'friends';const fr=fd==='friends';const friends=Object.keys(PEOPLE).filter(k=>PEOPLE[k].fr||(S.added||[]).includes(k));
   const list=allPosts().filter(p=>fd==='friends'?(p.u==='me'||friends.includes(p.u)):fd==='follow'?(p.u!=='me'&&following(p.u)):(p.u==='me'?p.pub:true));
@@ -882,7 +885,7 @@ function compareSheet(id){const p=allPosts().find(x=>x.id===id);if(!p)return;if(
   <p class="sub">${shared.length?'Vous portez tous les deux '+shared.map(i=>i.name.toLowerCase()).join(' et ')+'. Twinning ou coïncidence ?':'Aucune pièce en commun aujourd\'hui. Deux styles, zéro risque de twinning.'}</p>
   <p class="note">Duel de looks, tes amis votent</p><div class="row"><button class="btn" data-vote="me">Voter pour moi 😏</button><button class="btn ghost" data-vote="them">Voter pour ${esc(u.n)}</button></div>`);}
 function addFriendSheet(){const sugg=['camille','jules','ambre'];
-  sheet(`<h2>Ajouter des amis</h2><input id="fsearch" placeholder="Rechercher un pseudo" aria-label="Rechercher un pseudo" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px">
+  sheet(`<h2>Ajouter des amis</h2><input maxlength="30" id="fsearch" placeholder="Rechercher un pseudo" aria-label="Rechercher un pseudo" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px">
   <button class="btn ghost" data-a="invite">Copier mon lien d'invitation</button><p class="note" id="invmsg">maisonfit.app/@clea</p>
   <p class="note">Suggestions, des amis de tes contacts</p>${sugg.map(k=>`<div class="frow">${avatar(k)}<span><b>${esc(PEOPLE[k].n)}</b><small>${esc(PEOPLE[k].city)} · ${esc(PEOPLE[k].st)}</small></span><button data-addf="${k}" aria-pressed="${(S.added||[]).includes(k)}">${(S.added||[]).includes(k)?'Ajouté':'Ajouter'}</button></div>`).join('')}`);}
 function postSheet(){if(!S.cur)pick();const me=S.cur.map(get);const pf=S.pf||{story:1,post:1};
@@ -984,14 +987,14 @@ function chatView(gid){const g=grp(gid);const c=chatOf(gid);
   return `<div class="chathead"><button data-group="" aria-label="Retour">‹</button><span><b>${esc(g.n)}</b><small>${g.dm?'Conversation privée':g.m.map(k=>PEOPLE[k].n).join(', ')+' et toi'}</small></span></div>
   <div class="chat" id="chat">${c.map((m,i)=>m.sys?`<div class="sysm">${esc(m.t)}</div>`:`<div class="msg ${m.u==='me'?'me':''}">${avatar(m.u)}<div class="bub"><span class="nm">${esc(PEOPLE[m.u]?.n||'')}</span>${m.img?`<img src="${esc(m.img)}" alt="Photo envoyée">`:''}${m.look?canvasOf(m.look):''}${m.haul?`<div class="haul"><div class="hp">${svg(m.haul)}</div><div class="hb"><span class="pr">${esc(m.haul.price)}</span><b>${esc(m.haul.name)}</b><small>${esc(m.haul.store)}</small></div></div>`:''}${m.t?`<span>${esc(m.t)}</span>`:''}${m.haul&&m.u!=='me'?`<div class="qr"><button data-match="${gid}:${i}">Ça irait avec mes vêtements ?</button>${['Tu me le prêtes ? 👀','Trop beau 😍'].map(q=>`<button data-quick="${gid}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}</div></div>`).join('')}
   ${S.typing===gid?`<span class="typing">Quelqu'un est en train d'écrire…</span>`:''}</div>
-  <form class="comp" id="compf"><button type="button" class="plus2" data-a="attach" aria-label="Envoyer une photo, un achat ou un look">+</button><input id="cmsg" placeholder="Message" aria-label="Message" autocomplete="off"><button type="submit" aria-label="Envoyer">↑</button></form>`;}
+  <form class="comp" id="compf"><button type="button" class="plus2" data-a="attach" aria-label="Envoyer une photo, un achat ou un look">+</button><input maxlength="500" id="cmsg" placeholder="Message" aria-label="Message" autocomplete="off"><button type="submit" aria-label="Envoyer">↑</button></form>`;}
 function sendMsg(gid,m){const c=chatOf(gid);c.push(m);S.typing=gid;render();scrollChat();
   const g=grp(gid);setTimeout(()=>{if(!g.m.length){S.typing=null;return;}const u=g.m[Math.floor(Math.random()*g.m.length)];const t=(m.haul||m.img||m.look)?REPLIES[Math.floor(Math.random()*REPLIES.length)]:['Grave 😂','Mdr oui','Je suis d\'accord','Montre !'][Math.floor(Math.random()*4)];c.push({u,t});S.typing=null;if(S.tab==='chat'&&S.group===gid){render();scrollChat();}},1400);}
 function scrollChat(){const s=document.getElementById('screen');if(s&&s.scrollTo)s.scrollTo({top:s.scrollHeight});}
 function buySheet(){sheet(`<h2>Montrer un achat</h2><p class="note">Dans l'appli, tu prendrais ton achat en photo. Ici, choisis un exemple.</p>
   <div class="cand">${CANDS.map((x,i)=>`<button class="piece" data-buy="${i}"><span class="ph">${svg(x)}</span><small>${esc(x.name)}</small></button>`).join('')}</div>
-  <input id="bprice" inputmode="decimal" placeholder="Prix (facultatif)" aria-label="Prix" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px">
-  <input id="bstore" placeholder="Magasin (facultatif)" aria-label="Magasin" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px">`);}
+  <input maxlength="8" id="bprice" inputmode="decimal" placeholder="Prix (facultatif)" aria-label="Prix" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px">
+  <input maxlength="60" id="bstore" placeholder="Magasin (facultatif)" aria-label="Magasin" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px">`);}
 function chat(){if(S.group&&grp(S.group))return chatView(S.group);return `<h1>Mes <em>conversations</em></h1><p class="sub">Tes groupes d'amis. Envoie des photos, tes nouveaux achats et tes looks.</p>${groupsList()}`;}
 function shop(){return shopCheck(`<button class="btn ghost" data-tab="wardrobe">‹ Retour à ma garde-robe</button>`);}
 function attachSheet(){sheet(`<h2>Envoyer</h2><div class="attach">
@@ -1061,7 +1064,7 @@ function sheet(h,noClose){h=tx(h);ov.innerHTML=noClose?`<div class="ov"><div cla
 function itemSheet(id){
   const it=get(id);const others=S.items.filter(x=>x.cat!==it.cat&&ok2(x.col,it.col)&&x.st.some(s=>it.st.includes(s)));
   const outs=[];for(const o of Object.keys(OCC)){if(!fitsOcc(it,o))continue;for(const c of combos(o,null,it.cat==='outer'))if(c.ids.includes(id)&&!outs.some(x=>x.join()===c.ids.join()))outs.push(c.ids);}
-  sheet(`<div class="hero">${piece(it,'disabled')}<div><h2>${esc(it.name)}</h2><p class="sub">Porté ${it.worn} fois ce mois-ci · ${it.st.map(s=>({casual:'décontracté',chic:'chic',soiree:'soirée',sport:'sport'}[s])).join(', ')}</p></div></div>
+  sheet(`<div class="hero">${piece(it,'disabled')}<div><h2>${esc(it.name)}</h2><p class="sub">Porté ${it.worn} fois ce mois-ci${it.price>0?` · ${cpw(it)}`:''} · ${it.st.map(s=>({casual:'décontracté',chic:'chic',soiree:'soirée',sport:'sport'}[s])).join(', ')}</p></div></div>
   <label class="btn soft phbtn">${it.photo?'Changer la photo':'Mettre ma vraie photo'}<input type="file" accept="image/*" data-photofor="${id}" hidden></label><button class="btn ghost" data-a="edititem" data-id="${id}">Modifier</button><button class="btn ghost" data-a="delitem" data-id="${id}">Retirer ce vêtement</button><button class="btn ${isDirty(id)?'':'ghost'}" data-a="dirty" data-id="${id}">${isDirty(id)?'Il est propre, remettre dans ma garde-robe':'Mettre au linge sale'}</button>${isDirty(id)?'<p class="note">MaisonFit ne te le propose plus jusqu\'à ce qu\'il soit propre.</p>':''}
   <h2>Ça va avec</h2>${Object.keys(CATS).filter(c=>c!==it.cat).map(c=>{const l=others.filter(x=>x.cat===c);return l.length?`<p class="note">${CATS[c]}</p><div class="mini">${l.map(x=>`<div class="piece"><span class="ph">${svg(x)}</span><small>${esc(x.name)}</small></div>`).join('')}</div>`:''}).join('')}
   <h2>Tes tenues futures (${outs.length})</h2><div class="olist">${outs.slice(0,4).map(ids=>`<div class="outfit">${ids.map(i=>svg(get(i))).join('')}<button class="heart" data-favids="${ids.join(',')}" aria-label="Garder">♡</button></div>`).join('')}</div>`);
@@ -1081,7 +1084,7 @@ function themeSheet(){sheet(`<h2>Créer un thème</h2><p class="sub">Donne un no
 <button class="btn" type="submit">Créer le thème</button></form><p class="note">1 thème perso gratuit, illimité avec MaisonFit+.</p>`);}
 function addTheme(t){OCC[t.k]=t.st;OCCN[t.k]=t.n;}
 function addSheet(){addPhoto=null;sheet(`<h2>Ajouter un vêtement</h2><p class="note">Prends ta pièce en photo sur un fond uni. MaisonFit reconnaît la couleur toute seule.</p>
-<form class="addf" id="addf"><label class="phin"><input type="file" id="aphoto" accept="image/*" capture="environment"><span id="aphotol">Prendre ou choisir une photo</span></label><img id="aprev" class="ph aprev" alt="" hidden><input id="an" required placeholder="Nom (ex. Pull rouge)" aria-label="Nom"><select id="as" aria-label="Type"><option value="tee|top">T-shirt</option><option value="pull|top">Pull</option><option value="shirt|top">Chemise</option><option value="jean|bottom">Jean</option><option value="pant|bottom">Pantalon</option><option value="skirt|bottom">Jupe</option><option value="sneak|shoes">Baskets</option><option value="boot|shoes">Bottines</option><option value="jacket|outer">Veste</option><option value="coat|outer">Manteau</option></select>
+<form class="addf" id="addf"><label class="phin"><input type="file" id="aphoto" accept="image/*" capture="environment"><span id="aphotol">Prendre ou choisir une photo</span></label><img id="aprev" class="ph aprev" alt="" hidden><input maxlength="60" id="an" required placeholder="Nom (ex. Pull rouge)" aria-label="Nom"><select id="as" aria-label="Type"><option value="tee|top">T-shirt</option><option value="pull|top">Pull</option><option value="shirt|top">Chemise</option><option value="jean|bottom">Jean</option><option value="pant|bottom">Pantalon</option><option value="skirt|bottom">Jupe</option><option value="sneak|shoes">Baskets</option><option value="boot|shoes">Bottines</option><option value="jacket|outer">Veste</option><option value="coat|outer">Manteau</option></select>
 ${cpk('col',[Object.keys(COLORS)[0]],'asw')}
 <select id="ast" aria-label="Style"><option value="casual">Décontracté</option><option value="chic">Chic</option><option value="soiree">Soirée</option><option value="sport">Sport</option></select>
 <button class="btn" type="submit">Ajouter</button></form>`);}
@@ -1167,7 +1170,7 @@ document.addEventListener('click',e=>{
     case 'newgroup':S.gsel=[];S.gname='';newGroupSheet();break;
     case 'sendlook':{if(!S.cur)pick();ov.innerHTML='';sendMsg(S.group,{u:'me',t:'Mon look du jour',look:S.cur.map(get).map(i=>({...i}))});break;}
     case 'mkgroup':{const n=((document.getElementById('gname')||{}).value||'').trim()||'Nouveau groupe';const m=S.gsel||[];if(!m.length){const b=g;b.textContent='Choisis au moins un ami';break;}S.groupsX=S.groupsX||[];const id='x'+Date.now();S.groupsX.unshift({id,n,m:[...m]});S.chats=S.chats||{};S.chats[id]=[{sys:1,t:'Groupe créé. Montre ton premier achat !'}];S.gsel=[];S.gname='';ov.innerHTML='';S.tab='chat';S.group=id;render();break;}
-    case 'newgroupOld':sheet(`<h2>Créer un groupe</h2><input placeholder="Nom du groupe" aria-label="Nom du groupe" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"><p class="note">Ajoute des amis</p>${Object.keys(PEOPLE).filter(k=>PEOPLE[k].fr).map(k=>`<div class="frow">${avatar(k)}<span><b>${esc(PEOPLE[k].n)}</b></span><button data-addf="${k}">Ajouter</button></div>`).join('')}<button class="btn" data-close>Créer (démo)</button>`);break;
+    case 'newgroupOld':sheet(`<h2>Créer un groupe</h2><input maxlength="40" placeholder="Nom du groupe" aria-label="Nom du groupe" style="border:1.5px solid var(--line);border-radius:14px;padding:12px;font-size:16px"><p class="note">Ajoute des amis</p>${Object.keys(PEOPLE).filter(k=>PEOPLE[k].fr).map(k=>`<div class="frow">${avatar(k)}<span><b>${esc(PEOPLE[k].n)}</b></span><button data-addf="${k}">Ajouter</button></div>`).join('')}<button class="btn" data-close>Créer (démo)</button>`);break;
     case 'addf':addFriendSheet();break;
     case 'invite':{const m=document.getElementById('invmsg');try{navigator.clipboard.writeText('https://maisonfit.app/@clea').then(()=>{if(m)m.textContent='Lien copié !';},()=>{if(m)m.textContent='maisonfit.app/@clea, à copier à la main';});}catch(_){}break;}
     case 'post':postSheet();break;
@@ -1243,8 +1246,6 @@ const PRIVACY=`<div class="priv"><h2>Confidentialité</h2>
 <p>Tes vêtements, tes photos, tes looks, ta valise et tes réglages sont enregistrés seulement sur ton téléphone. MaisonFit ne les envoie à aucun serveur et ne les vend à personne.</p>
 <h3>La météo</h3>
 <p>Pour la météo, l'appli envoie ta position arrondie à environ 1 km, ou le nom de la ville que tu écris, au service Open-Meteo. Rien d'autre n'est envoyé. Tu peux refuser la localisation et choisir une ville à la place.</p>
-<h3>Les polices d'écriture</h3>
-<p>Les polices de l'appli sont chargées depuis Google Fonts, qui reçoit ton adresse IP comme pour n'importe quel site. Ça disparaîtra quand elles seront intégrées à l'appli.</p>
 <h3>Les photos</h3>
 <p>Le fond de tes photos est retiré par une IA qui tourne sur ton téléphone. Sur Android elle est fournie par les services Google Play. Tes photos ne sont jamais envoyées.</p>
 <h3>Les idées de tenues</h3>
@@ -1263,7 +1264,7 @@ async function backup(){const name=`maisonfit-sauvegarde-${iso(new Date())}.json
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);}
 async function restore(file){const bad=()=>sheet('<h2>Fichier non reconnu</h2><p class="sub">Choisis un fichier de sauvegarde MaisonFit (.json).</p>');
   if(file.size>25e6)return bad();let d;try{d=JSON.parse(await file.text());}catch(_){return bad();}
-  if(!d||d.app!=='maisonfit'||!validBackup(d))return bad();d.insp=Array.isArray(d.insp)?d.insp.filter(u=>typeof u==='string'&&PHOTO_OK.test(u)).slice(0,30):[];delete d.app;delete d.v;
+  if(!d||d.app!=='maisonfit'||!validBackup(d))return bad();d.items.forEach(i=>{if(typeof i.price!=='number'||!(i.price>=0&&i.price<1e5))i.price=0;});d.insp=Array.isArray(d.insp)?d.insp.filter(u=>typeof u==='string'&&PHOTO_OK.test(u)).slice(0,30):[];delete d.app;delete d.v;
   try{localStorage.setItem(LS_KEY,JSON.stringify(d));}catch(_){return sheet('<h2>Pas assez de place</h2><p class="sub">Libère un peu d\'espace sur ton téléphone puis réessaie.</p>');}
   ov.innerHTML='';start(d);sheet(`<h2>Sauvegarde restaurée</h2><p class="sub">${d.items.length} vêtements retrouvés.</p>`);}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!document.documentElement.classList.contains('native'))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}catch(_){}
@@ -1327,7 +1328,7 @@ function cutout(c){try{const w=c.width,h=c.height,x=c.getContext('2d'),D=x.getIm
   let url=o.toDataURL('image/webp',.8);if(!url.startsWith('data:image/webp'))url=o.toDataURL('image/png');
   return {url,col:nearestColor([r/n,g/n,b/n]),cut:1};}catch(_){return null;}}
 const cnorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function cpk(attr,sel,id){sel=sel||[];return `<div class="cpk"><input class="tin cpkq" type="search" placeholder="Rechercher une couleur…" aria-label="Rechercher une couleur" autocomplete="off" enterkeyhint="done"><div class="cpkl"${id?` id="${id}"`:''}>${Object.keys(COLORS).map((k,i)=>`<button type="button" data-${attr}="${k}" data-cn="${cnorm(CN[k])}" aria-pressed="${sel.includes(k)}"${i<8?'':' hidden'}><i style="background:${COLORS[k]}"></i>${CN[k]}</button>`).join('')}</div><p class="note cpk0" hidden>Aucune couleur trouvée</p></div>`;}
+function cpk(attr,sel,id){sel=sel||[];return `<div class="cpk"><input class="tin cpkq" type="search" maxlength="30" placeholder="Rechercher une couleur…" aria-label="Rechercher une couleur" autocomplete="off" enterkeyhint="done"><div class="cpkl"${id?` id="${id}"`:''}>${Object.keys(COLORS).map((k,i)=>`<button type="button" data-${attr}="${k}" data-cn="${cnorm(CN[k])}" aria-pressed="${sel.includes(k)}"${i<8?'':' hidden'}><i style="background:${COLORS[k]}"></i>${CN[k]}</button>`).join('')}</div><p class="note cpk0" hidden>Aucune couleur trouvée</p></div>`;}
 function cpkFilter(box){const q=cnorm(box.querySelector('.cpkq').value.trim());let n=0;box.querySelectorAll('.cpkl button').forEach((b,i)=>{const m=q?b.dataset.cn.includes(q):i<8;b.hidden=!m;if(m)n++;});box.querySelector('.cpk0').hidden=n>0;}
 document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('.cpkq');if(q)cpkFilter(q.parentElement);});
 // Idées de tenues : on n'envoie que les mots de la recherche (type et couleur), jamais de nom ni de photo.
@@ -1351,14 +1352,17 @@ function qNext(){if(!QQ.length){ov.innerHTML='';S.tab='wardrobe';S.filter='all';
   <p class="note">Couleur détectée</p>${cpk('qcol',[q.col],'qsw')}
   <div class="trow"><button class="btn ghost" data-a="qskip">Passer</button><button class="btn" data-a="qsave">Ajouter</button></div>`,true);}
 let EE={t:'',col:''};
+// Coût par port : prix payé divisé par le nombre de fois porté (minimum 1).
+const cpw=it=>{const n=Math.max(1,(it.wornTotal||0)+(it.worn||0));return `${(it.price/n).toFixed(2).replace('.',',')} € par port`;};
 function editSheet(id){const it=get(id);if(!it)return;EE={t:it.shape+'|'+it.cat,col:it.col};
   sheet(`<h2>Modifier</h2><p class="note">Nom</p><input class="tin" id="ename" maxlength="60" value="${esc(it.name)}" aria-label="Nom du vêtement">
+  <p class="note">Prix payé (facultatif)</p><input class="tin" id="eprice" inputmode="decimal" maxlength="7" placeholder="Ex. 39,90" value="${it.price>0?String(it.price).replace('.',','):''}" aria-label="Prix payé en euros">
   <p class="note">Type</p><div class="filt" style="flex-wrap:wrap">${QTYPES.map(([v,l])=>`<button data-ecat="${v}" aria-pressed="${EE.t===v}">${l}</button>`).join('')}</div>
   <p class="note">Couleur</p>${cpk('ecol',[EE.col])}
   <div class="trow"><button class="btn ghost" data-close>Annuler</button><button class="btn" data-a="esave" data-id="${id}">Enregistrer</button></div>`,true);}
 function eSave(id){const it=get(id);if(!it)return;const n=(document.getElementById('ename').value||'').trim().slice(0,60);if(n)it.name=n;
   if(QTYPES.some(t=>t[0]===EE.t)){const [shape,cat]=EE.t.split('|');if(cat!==it.cat){S.cur=null;S.eve=null;}it.shape=shape;it.cat=cat;it.w=shape==='pull'||shape==='coat'?2:1;it.rain=shape==='boot'||shape==='coat'?1:0;}
-  if(COLORS[EE.col])it.col=EE.col;ov.innerHTML='';if(!S.cur)pick();render();itemSheet(id);}
+  if(COLORS[EE.col])it.col=EE.col;{const pv=parseFloat(String((document.getElementById('eprice')||{}).value||'').replace(',','.').replace(/[^0-9.]/g,''));it.price=Number.isFinite(pv)&&pv>0&&pv<100000?Math.round(pv*100)/100:0;}ov.innerHTML='';if(!S.cur)pick();render();itemSheet(id);}
 function qSave(){const q=QQ.shift();if(!q)return;const [shape,cat]=QQcat.split('|');const lab=(QTYPES.find(t=>t[0]===QQcat)||['',''])[1];
   S.items.push({id:uid++,cat,shape,name:`${lab} ${q.col}`,col:q.col,st:['casual'],w:shape==='pull'||shape==='coat'?2:1,rain:shape==='boot'||shape==='coat'?1:0,worn:0,mine:1,photo:q.url});qNext();}
 

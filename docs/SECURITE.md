@@ -51,3 +51,8 @@ Le CI suit les étapes du [guide OWASP DevSecOps](https://owasp.org/projects/dev
 - **Plateforme** : permissions minimales (appareil photo seulement pour ajouter un vêtement, localisation seulement pour la météo)
 - **Code** : pas de logs de debug en production
 - **Vie privée** : politique de confidentialité claire, suppression du compte et des données depuis l'appli (obligatoire sur l'App Store)
+
+## Mise à jour du 30 novembre 2026
+- Polices hébergées dans l'appli (public/fonts, licence OFL) : plus aucun appel à Google Fonts, CSP `font-src 'self'` et `style-src` sans domaine externe (A05, RGPD).
+- Longueur maximale sur tous les champs texte, vérifiée par un test (validation des entrées, A03).
+- Restauration de sauvegarde : prix des vêtements filtrés (nombre entre 0 et 100 000).
