@@ -54,3 +54,7 @@ test("le journal garde le look porté et permet de le remettre", () => {
   assert.ok(html.includes("[data-jday],[data-relook]"), 'clics du journal non branchés');
   assert.ok(html.includes("wlog:{}"), 'remise à zéro du journal absente');
 });
+test("les champs de ville ont un nom lu par les lecteurs d'écran", () => {
+  assert.ok(html.includes('id="wcity" aria-labelledby="wtitle"') && html.includes('<h2 id="wtitle">'), 'champ ville météo sans nom');
+  assert.ok(html.includes('<label for="tcity">Destination</label>'), 'champ destination sans nom');
+});
