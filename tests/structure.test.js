@@ -42,3 +42,9 @@ test("la météo peut venir d'une ville choisie", () => {
 test("Échap ne ferme que les fenêtres qui ont un bouton Fermer ou Annuler", () => {
   assert.ok(html.includes("e.key==='Escape'&&ov.querySelector('[data-close]')"), "Échap ferme aussi l'accueil ou le quiz");
 });
+test("on peut demander un look autour d'une pièce oubliée", () => {
+  assert.ok(html.includes("function forgotten()"), 'fonction absente');
+  assert.ok(html.includes('data-a="revive"'), 'bouton absent');
+  assert.ok(html.includes("case 'revive'"), 'action absente');
+  assert.ok(html.includes("case 'revive':{if(!S.plus&&S.rerolls>=1)"), 'la limite gratuite doit rester la même que « Autre look »');
+});
