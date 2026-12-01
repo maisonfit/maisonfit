@@ -48,3 +48,9 @@ test("on peut demander un look autour d'une pièce oubliée", () => {
   assert.ok(html.includes("case 'revive'"), 'action absente');
   assert.ok(html.includes("case 'revive':{if(!S.plus&&S.rerolls>=1)"), 'la limite gratuite doit rester la même que « Autre look »');
 });
+test("le journal garde le look porté et permet de le remettre", () => {
+  assert.ok(html.includes("function logLook()"), 'enregistrement du look absent');
+  assert.ok(html.includes("S.journal.push(1);logLook();"), 'look non enregistré au moment du port');
+  assert.ok(html.includes("[data-jday],[data-relook]"), 'clics du journal non branchés');
+  assert.ok(html.includes("wlog:{}"), 'remise à zéro du journal absente');
+});
