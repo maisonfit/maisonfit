@@ -677,9 +677,9 @@ ${tog('eve','Rappel la veille','À 21h, pour préparer ta tenue de demain')}
 ${tog('social','Mes amis','Likes, commentaires et nouvelles stories')}
 <p class="note">Qui t'écrit</p><div class="olist">${prev.map(({k,N})=>`<button class="voice" data-voice="${k}" aria-pressed="${(S.voice||'bff')===k}"><b>${VOICES[k].n}</b><small>${VOICES[k].d}</small><span class="vq">« ${esc(N.t)}. ${esc(N.m)} »</span></button>`).join('')}</div>
 <p class="note">Jamais plus de 3 notifs par jour, jamais entre 22h et 7h.</p></section>
-<section class="setsec"><h2>Météo</h2>
+<section class="setsec"><h2 id="wtitle">Météo</h2>
 <div class="filt"><button data-wsrc="geo" aria-pressed="${S.wsrc!=='city'}">Ma position</button><button data-wsrc="city" aria-pressed="${S.wsrc==='city'}">Une ville</button></div>
-${S.wsrc==='city'?`<form class="cityf" id="cityf"><input maxlength="60" id="wcity" class="tin" placeholder="Ex. Toulouse" value="${esc((S.wcoord&&S.wcoord.n)||'')}" autocomplete="off"><button class="btn" type="submit">OK</button></form>`:''}
+${S.wsrc==='city'?`<form class="cityf" id="cityf"><input maxlength="60" id="wcity" aria-labelledby="wtitle" class="tin" placeholder="Ex. Toulouse" value="${esc((S.wcoord&&S.wcoord.n)||'')}" autocomplete="off"><button class="btn" type="submit">OK</button></form>`:''}
 <p class="wstat">${S.wea==='live'?`Météo en direct · ${esc(wPlace())} · ${WEA.live?WEA.live.t:''}°C`:(ws||'Météo de démonstration pour le moment.')}</p>
 <button class="btn ghost" data-a="wrefresh">Actualiser la météo</button></section>
 <section class="setsec"><h2>Mon quotidien</h2>
@@ -797,7 +797,7 @@ function trip(){if(S.trip&&S.trip.city&&!LIVE[norm(S.trip.city)])setTimeout(fetc
     ${T.plan.map((x,i)=>`<div class="day"><span class="dn">${+x.d.slice(8)}<small>${DAYS[new Date(x.d+'T12:00').getDay()]}<br>${x.w.t}°C${x.w.r?', pluie':''}</small></span><div><div class="top"><span class="th">${esc(OCCN[x.o])}</span>${wic(x.w.t,x.w.r,false).replace('<svg ','<svg width="24" height="24" ')}</div><div class="lk">${x.ids.map(id=>get(id)?svg(get(id)):'').join('')}</div></div></div>`).join('')}`;}
   return `<button class="btn ghost" data-tab="week">‹ Retour à ma semaine</button>
   <h1>Ma <em>valise</em></h1><p class="sub">Dis où tu pars et quand, MaisonFit regarde la météo sur place et fait ta valise.</p>
-  <p class="note">Destination</p><input maxlength="60" class="tin" id="tcity" type="text" placeholder="Ville ou pays" value="${esc(T.city)}" autocomplete="off">
+  <p class="note"><label for="tcity">Destination</label></p><input maxlength="60" class="tin" id="tcity" type="text" placeholder="Ville ou pays" value="${esc(T.city)}" autocomplete="off">
   <div class="tdates"><label><span class="note">Aller</span><input class="tin" id="tfrom" type="date" min="${iso(new Date())}" value="${T.from}"></label><label><span class="note">Retour</span><input class="tin" id="tto" type="date" min="${T.from}" value="${T.to}"></label></div>
   ${T.city&&nd?(()=>{const ws=ds.map(d=>wxFor(T.city,d));const lo=Math.min(...ws.map(w=>w.t)),hi=Math.max(...ws.map(w=>w.t)),rn=ws.filter(w=>w.r).length;return `<div class="twx">${wic(Math.round((lo+hi)/2),rn>nd/2,false).replace('<svg ','<svg width="30" height="30" ')}<span><b>${esc(T.city)} · ${nd} jours</b><small>Entre ${lo}°C et ${hi}°C${rn?` · pluie prévue ${rn} jour${rn>1?'s':''}`:' · pas de pluie prévue'}</small>${(()=>{const L=LIVE[norm(T.city)];const all=L&&L.d&&ds.every(d=>L.d[d]);return `<small class="src">${!L||L.st==='load'?'Chargement de la météo en direct…':L.st==='ok'?(all?'Météo en direct':'En direct jusqu\'à 16 jours, puis moyenne de saison')+' · '+esc(L.place):(known(norm(T.city))?'Moyenne de saison · la météo en direct arrive avec la vraie appli':'Destination non reconnue, vérifie l\'orthographe')}</small>`;})()}</span></div>`;})():''}
   <p class="note">Sur place</p><div class="filt" style="flex-wrap:wrap">${TOCC.map(k=>`<button data-tocc="${k}" aria-pressed="${T.occ===k}">${esc(OCCN[k])}</button>`).join('')}</div>
